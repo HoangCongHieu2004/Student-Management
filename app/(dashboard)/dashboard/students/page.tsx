@@ -3,11 +3,18 @@
 import Link from "next/link";
 import { useState } from "react";
 import StudentTable from "@/components/students/StudentTable";
-import { getStudents } from "@/services/student.service";
+import { deleteStudent, getStudents } from "@/services/student.service";
 import type { Student } from "@/types/student";
 
 export default function StudentsPage() {
-  const [students] = useState<Student[]>(() => getStudents());
+  const [students, setStudents] = useState<Student[]>(() => [
+    ...getStudents(),
+  ]);
+
+  function handleDeleteStudent(id: string) {
+    deleteStudent(id);
+    setStudents([...getStudents()]);
+  }
 
   return (
     <div>
@@ -27,7 +34,10 @@ export default function StudentsPage() {
           + Thêm sinh viên
         </Link>
       </div>
-      <StudentTable students={students} />
+      <StudentTable
+        students={students}
+        onDeleteStudent={handleDeleteStudent}
+      />
     </div>
   );
 }
