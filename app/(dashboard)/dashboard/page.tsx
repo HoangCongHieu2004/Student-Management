@@ -1,9 +1,11 @@
-import Link from "next/link";
-import { getStudents } from "@/services/student.service";
+"use client";
 
+import Link from "next/link";
+import { useStudentData } from "@/contexts/student-data-context";
 
 export default function DashboardPage() {
-  const studentCount = getStudents().length;
+  const students = useStudentData();
+  const studentCount = students.length;
 
   return (
     <div className="space-y-8">

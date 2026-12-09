@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useCallback, useState } from "react";
 import DeleteStudentDialog from "@/components/students/DeleteStudentDialog";
+import StudentAvatar from "@/components/students/StudentAvatar";
 import { getStudentStatusLabel } from "@/lib/student-status";
 import type { Student, StudentStatus } from "@/types/student";
 
@@ -105,23 +105,10 @@ export default function StudentTable({
                   className="transition-colors hover:bg-slate-800/40"
                 >
                   <td className="whitespace-nowrap px-5 py-4">
-                    {student.avatarUrl ? (
-                      <Image
-                        src={student.avatarUrl}
-                        alt={`Ảnh đại diện của ${student.fullName}`}
-                        width={48}
-                        height={48}
-                        unoptimized
-                        className="h-11 w-11 rounded-full border border-slate-700 object-cover"
-                      />
-                    ) : (
-                      <span
-                        className="grid h-11 w-11 place-items-center rounded-full border border-slate-700 bg-slate-800 text-xs font-semibold text-slate-500"
-                        aria-label="Chưa có ảnh đại diện"
-                      >
-                        --
-                      </span>
-                    )}
+                    <StudentAvatar
+                      fullName={student.fullName}
+                      avatarUrl={student.avatarUrl}
+                    />
                   </td>
                   <td className="whitespace-nowrap px-5 py-4 font-mono text-sm text-slate-400">
                     {student.studentCode}

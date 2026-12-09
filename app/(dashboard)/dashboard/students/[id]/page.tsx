@@ -1,14 +1,15 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import StudentAvatar from "@/components/students/StudentAvatar";
+import { useStudentData } from "@/contexts/student-data-context";
 import { getStudentStatusLabel } from "@/lib/student-status";
-import { getStudentById } from "@/services/student.service";
 
 export default function StudentDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const student = getStudentById(id);
+  const students = useStudentData();
+  const student = students.find((currentStudent) => currentStudent.id === id);
 
   if (!student) {
     return (
@@ -49,25 +50,11 @@ export default function StudentDetailPage() {
 
       <section className="overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/70 shadow-2xl shadow-black/20">
         <div className="flex flex-col gap-5 border-b border-slate-800 bg-linear-to-r from-slate-900 to-indigo-950/40 p-6 sm:flex-row sm:items-center sm:p-8">
-          {student.avatarUrl ? (
-            <Image
-              src={student.avatarUrl}
-              alt={`Ảnh đại diện của ${student.fullName}`}
-              width={72}
-              height={72}
-              unoptimized
-              className="h-18 w-18 rounded-2xl border border-slate-700 object-cover"
-            />
-          ) : (
-            <span className="grid h-18 w-18 place-items-center rounded-2xl border border-indigo-400/20 bg-indigo-400/10 text-lg font-semibold text-indigo-200">
-              {student.fullName
-                .split(/\s+/)
-                .slice(-2)
-                .map((part) => part[0])
-                .join("")
-                .toUpperCase()}
-            </span>
-          )}
+          <StudentAvatar
+            fullName={student.fullName}
+            avatarUrl={student.avatarUrl}
+            variant="detail"
+          />
           <div>
             <p className="text-sm text-slate-400">{student.studentCode}</p>
             <h2 className="mt-1 text-2xl font-semibold text-white">

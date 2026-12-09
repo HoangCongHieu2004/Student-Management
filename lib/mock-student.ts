@@ -12,6 +12,7 @@ export const mockStudents: Student[] = [
     address: "Hà Nội",
     status: "studying",
     avatarUrl: null,
+    avatarPublicId: null,
   },
   {
     id: "2",
@@ -24,6 +25,7 @@ export const mockStudents: Student[] = [
     address: "Đà Nẵng",
     status: "studying",
     avatarUrl: null,
+    avatarPublicId: null,
   },
   {
     id: "3",
@@ -36,5 +38,6 @@ export const mockStudents: Student[] = [
     address: "TP. Hồ Chí Minh",
     status: "graduated",
     avatarUrl: null,
+    avatarPublicId: null,
   },
 ];

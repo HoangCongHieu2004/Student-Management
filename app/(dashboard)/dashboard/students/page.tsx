@@ -1,19 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useStudentData } from "@/contexts/student-data-context";
 import StudentTable from "@/components/students/StudentTable";
-import { deleteStudent, getStudents } from "@/services/student.service";
-import type { Student } from "@/types/student";
+import { deleteStudent } from "@/services/student.service";
 
 export default function StudentsPage() {
-  const [students, setStudents] = useState<Student[]>(() => [
-    ...getStudents(),
-  ]);
+  const students = useStudentData();
 
   function handleDeleteStudent(id: string) {
     deleteStudent(id);
-    setStudents([...getStudents()]);
   }
 
   return (
