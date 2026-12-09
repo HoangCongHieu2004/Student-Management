@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getStudents } from "@/services/student.service";
 
+
 export default function DashboardPage() {
   const studentCount = getStudents().length;
 
@@ -19,7 +20,7 @@ export default function DashboardPage() {
       </div>
 
       <section className="grid gap-5 lg:grid-cols-[1.5fr_0.8fr]">
-        <div className="relative overflow-hidden rounded-3xl border border-indigo-400/15 bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/70 p-7 shadow-2xl shadow-black/20 sm:p-10">
+        <div className="relative overflow-hidden rounded-3xl border border-indigo-400/15 bg-linear-to-br from-slate-900 via-slate-900 to-indigo-950/70 p-7 shadow-2xl shadow-black/20 sm:p-10">
           <div className="pointer-events-none absolute -right-20 -top-24 h-64 w-64 rounded-full bg-indigo-500/10 blur-3xl" />
           <div className="relative max-w-xl">
             <span className="inline-flex rounded-full border border-indigo-300/20 bg-indigo-300/10 px-3 py-1 text-xs font-medium text-indigo-200">

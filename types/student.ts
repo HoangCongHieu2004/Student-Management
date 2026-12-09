@@ -14,3 +14,5 @@ export interface Student {
   status: StudentStatus;
   avatarUrl: string | null;
 }
+
+export type CreateStudentInput = Omit<Student, "id" | "avatarUrl">;

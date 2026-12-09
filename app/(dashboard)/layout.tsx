@@ -65,7 +65,7 @@ export default function DashboardLayout({
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      <div className="pointer-events-none fixed inset-x-0 top-0 -z-0 h-80 bg-gradient-to-b from-indigo-950/40 via-slate-950/20 to-transparent" />
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-0 h-80 bg-linear-to-b from-indigo-950/40 via-slate-950/20 to-transparent" />
       <header className="relative z-10 border-b border-slate-800/80 bg-slate-950/75 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
           <Link href="/dashboard" className="flex items-center gap-3">
