@@ -76,6 +76,12 @@ export default function StudentTable({ students }: StudentTableProps) {
               >
                 Trạng thái
               </th>
+              <th
+                scope="col"
+                className="px-5 py-4 text-xs font-semibold uppercase tracking-wider text-slate-500"
+              >
+                Thao tác
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/80">
@@ -126,6 +132,15 @@ export default function StudentTable({ students }: StudentTableProps) {
                   >
                     {getStudentStatusLabel(student.status)}
                   </span>
+                </td>
+                <td className="whitespace-nowrap px-5 py-4">
+                  <Link
+                    href={`/dashboard/students/${student.id}/edit`}
+                    className="inline-flex rounded-lg border border-slate-700 px-3 py-2 text-sm font-medium text-slate-300 transition hover:border-indigo-400/50 hover:bg-indigo-400/10 hover:text-indigo-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
+                    aria-label={`Chỉnh sửa ${student.fullName}`}
+                  >
+                    Chỉnh sửa
+                  </Link>
                 </td>
               </tr>
             ))}
