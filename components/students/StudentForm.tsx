@@ -2,27 +2,35 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { createStudent } from "@/services/student.service";
+import {
+  createStudent,
+  updateStudent,
+} from "@/services/student.service";
 import type {
   CreateStudentInput,
   Gender,
+  Student,
   StudentStatus,
 } from "@/types/student";
 
 type FormErrors = Partial<Record<keyof CreateStudentInput, string>>;
 
-export default function StudentForm() {
+interface StudentFormProps {
+  student?: Student;
+}
+
+export default function StudentForm({ student }: StudentFormProps) {
   const router = useRouter();
-  const [formData, setFormData] = useState<CreateStudentInput>({
-    studentCode: "",
-    fullName: "",
-    email: "",
-    phone: "",
-    dateOfBirth: "",
-    gender: "Nam",
-    address: "",
-    status: "studying",
-  });
+  const [formData, setFormData] = useState<CreateStudentInput>(() => ({
+    studentCode: student?.studentCode ?? "",
+    fullName: student?.fullName ?? "",
+    email: student?.email ?? "",
+    phone: student?.phone ?? "",
+    dateOfBirth: student?.dateOfBirth ?? "",
+    gender: student?.gender ?? "Nam",
+    address: student?.address ?? "",
+    status: student?.status ?? "studying",
+  }));
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
 
@@ -87,11 +95,20 @@ export default function StudentForm() {
     }
 
     try {
-      createStudent(formData);
-      router.replace("/dashboard/students");
+      if (student) {
+        updateStudent(student.id, formData);
+        router.replace(`/dashboard/students/${student.id}`);
+      } else {
+        createStudent(formData);
+        router.replace("/dashboard/students");
+      }
     } catch (error: unknown) {
       setSubmitError(
-        error instanceof Error ? error.message : "Không thể thêm sinh viên.",
+        error instanceof Error
+          ? error.message
+          : student
+            ? "Không thể cập nhật sinh viên."
+            : "Không thể thêm sinh viên.",
       );
     }
   }
@@ -399,7 +416,7 @@ export default function StudentForm() {
         className="w-full rounded-xl bg-indigo-500 px-4 py-3 font-semibold text-white shadow-lg shadow-indigo-950/40 transition hover:bg-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2 focus:ring-offset-slate-900"
         type="submit"
       >
-        Thêm sinh viên
+        {student ? "Lưu thay đổi" : "Thêm sinh viên"}
       </button>
     </form>
   );
