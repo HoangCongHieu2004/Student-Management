@@ -1,5 +1,28 @@
 import { mockStudents } from "../lib/mock-student";
-import type { CreateStudentInput, Student } from "../types/student";
+import type {
+  CreateStudentInput,
+  Student,
+  StudentAvatarData,
+} from "../types/student";
+
+export type StudentsChangeListener = () => void;
+
+const studentsChangeListeners = new Set<StudentsChangeListener>();
+
+export function subscribeToStudentsChanges(
+  listener: StudentsChangeListener,
+): () => void {
+  studentsChangeListeners.add(listener);
+  return () => {
+    studentsChangeListeners.delete(listener);
+  };
+}
+
+function notifyStudentsChanged(): void {
+  for (const listener of [...studentsChangeListeners]) {
+    listener();
+  }
+}
 
 export function getStudents(): Student[] {
   return mockStudents;
@@ -9,7 +32,10 @@ export function getStudentById(id: string): Student | undefined {
   return mockStudents.find((student) => student.id === id);
 }
 
-export function createStudent(input: CreateStudentInput): Student {
+export function createStudent(
+  input: CreateStudentInput,
+  avatar: StudentAvatarData = { avatarUrl: null, avatarPublicId: null },
+): Student {
   const normalizedCode = input.studentCode.trim().toUpperCase();
   if (
     mockStudents.some(
@@ -45,16 +71,19 @@ export function createStudent(input: CreateStudentInput): Student {
     studentCode: normalizedCode,
     email: normalizedEmail,
     id: String(nextId),
-    avatarUrl: null,
+    avatarUrl: avatar.avatarUrl,
+    avatarPublicId: avatar.avatarPublicId,
   };
 
   mockStudents.push(student);
+  notifyStudentsChanged();
   return student;
 }
 
 export function updateStudent(
   id: string,
   input: CreateStudentInput,
+  avatar?: StudentAvatarData | null,
 ): Student {
   const studentIndex = mockStudents.findIndex((student) => student.id === id);
 
@@ -91,10 +120,16 @@ export function updateStudent(
     studentCode: normalizedCode,
     email: normalizedEmail,
     id: currentStudent.id,
-    avatarUrl: currentStudent.avatarUrl,
+    avatarUrl:
+      avatar === undefined ? currentStudent.avatarUrl : avatar?.avatarUrl ?? null,
+    avatarPublicId:
+      avatar === undefined
+        ? currentStudent.avatarPublicId
+        : avatar?.avatarPublicId ?? null,
   };
 
   mockStudents[studentIndex] = updatedStudent;
+  notifyStudentsChanged();
   return updatedStudent;
 }
 
@@ -107,5 +142,6 @@ export function deleteStudent(id: string): Student {
 
   const deletedStudent = mockStudents[studentIndex];
   mockStudents.splice(studentIndex, 1);
+  notifyStudentsChanged();
   return deletedStudent;
 }

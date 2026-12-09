@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { StudentDataProvider } from "@/contexts/student-data-context";
 import { clearSession, getSession, type Session } from "@/lib/auth";
 
 interface DashboardLayoutProps {
@@ -122,7 +123,7 @@ export default function DashboardLayout({
       )}
 
       <main className="relative z-10 mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-        {children}
+        <StudentDataProvider>{children}</StudentDataProvider>
       </main>
     </div>
   );

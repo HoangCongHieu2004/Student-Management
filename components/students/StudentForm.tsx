@@ -1,15 +1,26 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
 import {
-  createStudent,
-  updateStudent,
-} from "@/services/student.service";
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
+import StudentAvatar from "@/components/students/StudentAvatar";
+import {
+  deleteUploadedStudentAvatar,
+  uploadStudentAvatar,
+  validateStudentAvatarFile,
+  type UploadedStudentAvatar,
+} from "@/services/cloudinary.service";
+import { createStudent, updateStudent } from "@/services/student.service";
 import type {
   CreateStudentInput,
   Gender,
   Student,
+  StudentAvatarData,
   StudentStatus,
 } from "@/types/student";
 
@@ -33,6 +44,66 @@ export default function StudentForm({ student }: StudentFormProps) {
   }));
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [selectedAvatarFile, setSelectedAvatarFile] = useState<File | null>(
+    null,
+  );
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [removeCurrentAvatar, setRemoveCurrentAvatar] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const submitLockRef = useRef(false);
+
+  useEffect(() => {
+    if (!previewUrl) {
+      return;
+    }
+
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
+  function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+
+    const fileError = validateStudentAvatarFile(file);
+    if (fileError) {
+      setSelectedAvatarFile(null);
+      setPreviewUrl(null);
+      setRemoveCurrentAvatar(false);
+      setAvatarError(fileError);
+      event.target.value = "";
+      return;
+    }
+
+    try {
+      const nextPreviewUrl = URL.createObjectURL(file);
+      setSelectedAvatarFile(file);
+      setPreviewUrl(nextPreviewUrl);
+      setRemoveCurrentAvatar(false);
+      setAvatarError(null);
+    } catch {
+      setAvatarError("Không thể tạo ảnh xem trước.");
+    }
+  }
+
+  function handleRemoveAvatar() {
+    setAvatarError(null);
+    if (selectedAvatarFile) {
+      setSelectedAvatarFile(null);
+      setPreviewUrl(null);
+      setRemoveCurrentAvatar(false);
+      if (avatarInputRef.current) {
+        avatarInputRef.current.value = "";
+      }
+      return;
+    }
+
+    setRemoveCurrentAvatar(true);
+  }
 
   function validateForm(): FormErrors {
     const newErrors: FormErrors = {};
@@ -83,8 +154,11 @@ export default function StudentForm({ student }: StudentFormProps) {
     return newErrors;
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitLockRef.current) {
+      return;
+    }
     setSubmitError(null);
 
     const validationErrors = validateForm();
@@ -94,14 +168,66 @@ export default function StudentForm({ student }: StudentFormProps) {
       return;
     }
 
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+    let uploadedAvatar: UploadedStudentAvatar | null = null;
+
     try {
-      if (student) {
-        updateStudent(student.id, formData);
-        router.replace(`/dashboard/students/${student.id}`);
-      } else {
-        createStudent(formData);
-        router.replace("/dashboard/students");
+      if (selectedAvatarFile) {
+        setIsUploading(true);
+        try {
+          uploadedAvatar = await uploadStudentAvatar(selectedAvatarFile);
+        } finally {
+          setIsUploading(false);
+        }
       }
+
+      const avatarData: StudentAvatarData | undefined = uploadedAvatar
+        ? {
+            avatarUrl: uploadedAvatar.avatarUrl,
+            avatarPublicId: uploadedAvatar.avatarPublicId,
+          }
+        : undefined;
+
+      try {
+        if (student) {
+          updateStudent(
+            student.id,
+            formData,
+            avatarData ?? (removeCurrentAvatar ? null : undefined),
+          );
+        } else {
+          createStudent(formData, avatarData);
+        }
+      } catch (error: unknown) {
+        let message =
+          error instanceof Error
+            ? error.message
+            : student
+              ? "Không thể cập nhật sinh viên."
+              : "Không thể thêm sinh viên.";
+
+        if (uploadedAvatar) {
+          if (!uploadedAvatar.deleteToken) {
+            message +=
+              " Ảnh đã tải lên nhưng không có mã xóa tạm để dọn tài nguyên.";
+          } else {
+            try {
+              await deleteUploadedStudentAvatar(uploadedAvatar);
+            } catch {
+              message +=
+                " Không thể dọn ảnh mới đã tải lên nhưng chưa được liên kết.";
+            }
+          }
+        }
+
+        setSubmitError(message);
+        return;
+      }
+
+      router.replace(
+        student ? `/dashboard/students/${student.id}` : "/dashboard/students",
+      );
     } catch (error: unknown) {
       setSubmitError(
         error instanceof Error
@@ -110,6 +236,10 @@ export default function StudentForm({ student }: StudentFormProps) {
             ? "Không thể cập nhật sinh viên."
             : "Không thể thêm sinh viên.",
       );
+    } finally {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+      setIsUploading(false);
     }
   }
 
@@ -119,6 +249,67 @@ export default function StudentForm({ student }: StudentFormProps) {
       noValidate
       onSubmit={handleSubmit}
     >
+      <div className="space-y-3">
+        <label
+          className="block text-sm font-medium text-slate-300"
+          htmlFor="student-avatar"
+        >
+          Ảnh đại diện
+        </label>
+        <div className="flex flex-wrap items-center gap-4">
+          <StudentAvatar
+            fullName={formData.fullName}
+            avatarUrl={
+              previewUrl ??
+              (removeCurrentAvatar ? null : (student?.avatarUrl ?? null))
+            }
+            variant="form"
+          />
+          <div className="min-w-0 flex-1">
+            <input
+              ref={avatarInputRef}
+              accept="image/jpeg,image/png,image/webp"
+              aria-describedby={avatarError ? "student-avatar-error" : undefined}
+              aria-invalid={Boolean(avatarError)}
+              className="block w-full text-sm text-slate-300 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-500/15 file:px-4 file:py-2 file:font-medium file:text-indigo-200 hover:file:bg-indigo-500/25 disabled:opacity-50"
+              disabled={isSubmitting}
+              id="student-avatar"
+              name="avatar"
+              onChange={handleAvatarChange}
+              type="file"
+            />
+            <p className="mt-2 text-xs text-slate-400">
+              JPG, JPEG, PNG hoặc WebP; dung lượng tối đa 5 MB.
+            </p>
+            {isUploading && (
+              <p className="mt-2 text-sm text-indigo-300" role="status">
+                Đang tải ảnh lên Cloudinary...
+              </p>
+            )}
+            {avatarError && (
+              <p
+                className="mt-2 text-sm text-rose-300"
+                id="student-avatar-error"
+                role="alert"
+              >
+                {avatarError}
+              </p>
+            )}
+          </div>
+          {(selectedAvatarFile ||
+            (student?.avatarUrl && !removeCurrentAvatar)) && (
+            <button
+              className="rounded-lg border border-rose-400/20 px-3 py-2 text-sm font-medium text-rose-300 transition hover:border-rose-400/50 hover:bg-rose-400/10 disabled:opacity-50"
+              disabled={isSubmitting}
+              onClick={handleRemoveAvatar}
+              type="button"
+            >
+              {selectedAvatarFile ? "Bỏ ảnh đã chọn" : "Xóa ảnh đại diện"}
+            </button>
+          )}
+        </div>
+      </div>
+
       <div>
         <label
           className="mb-2 block text-sm font-medium text-slate-300"
@@ -129,6 +320,7 @@ export default function StudentForm({ student }: StudentFormProps) {
         <input
           autoComplete="off"
           className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
+          disabled={isSubmitting}
           id="student-code"
           name="studentCode"
           onChange={(event) =>
@@ -165,6 +357,7 @@ export default function StudentForm({ student }: StudentFormProps) {
         <input
           autoComplete="name"
           className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
+          disabled={isSubmitting}
           id="student-full-name"
           name="fullName"
           onChange={(event) =>
@@ -201,6 +394,7 @@ export default function StudentForm({ student }: StudentFormProps) {
         <input
           autoComplete="email"
           className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
+          disabled={isSubmitting}
           id="student-email"
           name="email"
           onChange={(event) =>
@@ -236,6 +430,7 @@ export default function StudentForm({ student }: StudentFormProps) {
         <input
           autoComplete="tel"
           className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
+          disabled={isSubmitting}
           id="student-phone"
           name="phone"
           onChange={(event) =>
@@ -270,6 +465,7 @@ export default function StudentForm({ student }: StudentFormProps) {
         </label>
         <input
           className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
+          disabled={isSubmitting}
           id="student-date-of-birth"
           name="dateOfBirth"
           onChange={(event) =>
@@ -305,6 +501,7 @@ export default function StudentForm({ student }: StudentFormProps) {
         </label>
         <select
           className="w-full cursor-pointer rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
+          disabled={isSubmitting}
           id="student-gender"
           name="gender"
           onChange={(event) =>
@@ -342,6 +539,7 @@ export default function StudentForm({ student }: StudentFormProps) {
         <input
           autoComplete="street-address"
           className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
+          disabled={isSubmitting}
           id="student-address"
           name="address"
           onChange={(event) =>
@@ -376,6 +574,7 @@ export default function StudentForm({ student }: StudentFormProps) {
         </label>
         <select
           className="w-full cursor-pointer rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
+          disabled={isSubmitting}
           id="student-status"
           name="status"
           onChange={(event) =>
@@ -413,10 +612,17 @@ export default function StudentForm({ student }: StudentFormProps) {
       )}
 
       <button
-        className="w-full rounded-xl bg-indigo-500 px-4 py-3 font-semibold text-white shadow-lg shadow-indigo-950/40 transition hover:bg-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2 focus:ring-offset-slate-900"
+        className="w-full rounded-xl bg-indigo-500 px-4 py-3 font-semibold text-white shadow-lg shadow-indigo-950/40 transition hover:bg-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
+        disabled={isSubmitting}
         type="submit"
       >
-        {student ? "Lưu thay đổi" : "Thêm sinh viên"}
+        {isUploading
+          ? "Đang tải ảnh lên..."
+          : isSubmitting
+            ? "Đang lưu..."
+            : student
+              ? "Lưu thay đổi"
+              : "Thêm sinh viên"}
       </button>
     </form>
   );

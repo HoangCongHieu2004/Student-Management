@@ -13,6 +13,12 @@ export interface Student {
   address: string;
   status: StudentStatus;
   avatarUrl: string | null;
+  avatarPublicId: string | null;
 }
 
-export type CreateStudentInput = Omit<Student, "id" | "avatarUrl">;
+export type StudentAvatarData = Pick<Student, "avatarUrl" | "avatarPublicId">;
+
+export type CreateStudentInput = Omit<
+  Student,
+  "id" | "avatarUrl" | "avatarPublicId"
+>;
