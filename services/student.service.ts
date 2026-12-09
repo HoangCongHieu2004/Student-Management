@@ -97,3 +97,15 @@ export function updateStudent(
   mockStudents[studentIndex] = updatedStudent;
   return updatedStudent;
 }
+
+export function deleteStudent(id: string): Student {
+  const studentIndex = mockStudents.findIndex((student) => student.id === id);
+
+  if (studentIndex === -1) {
+    throw new Error("Không tìm thấy sinh viên.");
+  }
+
+  const deletedStudent = mockStudents[studentIndex];
+  mockStudents.splice(studentIndex, 1);
+  return deletedStudent;
+}
