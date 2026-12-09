@@ -1,0 +1,40 @@
+import type { Student } from "../types/student";
+
+export const mockStudents: Student[] = [
+  {
+    id: "1",
+    studentCode: "SV001",
+    fullName: "Nguyễn Văn An",
+    email: "an@gmail.com",
+    phone: "0987654321",
+    dateOfBirth: "2004-05-20",
+    gender: "Nam",
+    address: "Hà Nội",
+    status: "studying",
+    avatarUrl: null,
+  },
+  {
+    id: "2",
+    studentCode: "SV002",
+    fullName: "Trần Thị Bình",
+    email: "binh@gmail.com",
+    phone: "0912345678",
+    dateOfBirth: "2004-09-12",
+    gender: "Nữ",
+    address: "Đà Nẵng",
+    status: "studying",
+    avatarUrl: null,
+  },
+  {
+    id: "3",
+    studentCode: "SV003",
+    fullName: "Lê Minh Châu",
+    email: "chau@gmail.com",
+    phone: "0908765432",
+    dateOfBirth: "2003-02-28",
+    gender: "Khác",
+    address: "TP. Hồ Chí Minh",
+    status: "graduated",
+    avatarUrl: null,
+  },
+];

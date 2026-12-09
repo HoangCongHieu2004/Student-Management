@@ -86,7 +86,7 @@ export default function LoginForm() {
         message: "Đăng nhập thành công.",
         type: "success",
       });
-      router.replace("/students");
+      router.replace("/dashboard/students");
     } catch (error) {
       if (!(error instanceof Error)) {
         throw error;
@@ -97,31 +97,59 @@ export default function LoginForm() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100 px-4 py-12">
-      <section className="w-full max-w-md rounded-2xl bg-white p-8 shadow-lg sm:p-10">
-        <h1 className="text-center text-3xl font-bold text-slate-900">
-          Đăng nhập
-        </h1>
-        <p className="mt-2 text-center text-sm text-slate-600">
-          Nhập thông tin tài khoản của bạn
-        </p>
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 px-4 py-12 text-slate-100">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+      >
+        <div className="absolute -left-32 -top-40 h-96 w-96 rounded-full bg-indigo-500/10 blur-3xl" />
+        <div className="absolute -bottom-40 -right-32 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl" />
+      </div>
+
+      <section className="relative w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900/80 p-8 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-10">
+        <div className="mb-9 flex items-center gap-3">
+          <span className="grid h-11 w-11 place-items-center rounded-xl border border-indigo-400/20 bg-indigo-400/10 text-sm font-bold text-indigo-300">
+            SM
+          </span>
+          <div>
+            <p className="text-sm font-semibold tracking-wide text-white">
+              Student Management
+            </p>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Hệ thống quản lý sinh viên
+            </p>
+          </div>
+        </div>
+
+        <div className="mb-8">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-indigo-300">
+            Chào mừng trở lại
+          </p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white">
+            Đăng nhập
+          </h1>
+          <p className="mt-2 text-sm leading-6 text-slate-400">
+            Nhập thông tin tài khoản để tiếp tục.
+          </p>
+        </div>
+
         {currentUser && (
-          <p className="mt-4 text-center text-sm text-slate-600">
+          <p className="mb-5 rounded-xl border border-indigo-400/20 bg-indigo-400/10 px-4 py-3 text-sm text-indigo-200">
             Đang đăng nhập với tài khoản {currentUser.username}.
           </p>
         )}
 
-        <form className="mt-8 space-y-5" noValidate onSubmit={handleSubmit}>
+        <form className="space-y-5" noValidate onSubmit={handleSubmit}>
           <div>
             <label
-              className="mb-2 block text-sm font-medium text-slate-700"
+              className="mb-2 block text-sm font-medium text-slate-300"
               htmlFor="username"
             >
               Tên đăng nhập
             </label>
             <input
               autoComplete="username"
-              className="w-full rounded-lg border border-slate-300 px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10 aria-invalid:border-rose-400"
               id="username"
               name="username"
               onChange={(event) => {
@@ -140,7 +168,7 @@ export default function LoginForm() {
             />
             {errors.username && (
               <p
-                className="mt-2 text-sm text-red-600"
+                className="mt-2 text-sm text-rose-300"
                 id="username-error"
                 role="alert"
               >
@@ -151,14 +179,14 @@ export default function LoginForm() {
 
           <div>
             <label
-              className="mb-2 block text-sm font-medium text-slate-700"
+              className="mb-2 block text-sm font-medium text-slate-300"
               htmlFor="password"
             >
               Mật khẩu
             </label>
             <input
               autoComplete="current-password"
-              className="w-full rounded-lg border border-slate-300 px-4 py-3 text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10 aria-invalid:border-rose-400"
               id="password"
               name="password"
               onChange={(event) => {
@@ -177,7 +205,7 @@ export default function LoginForm() {
             />
             {errors.password && (
               <p
-                className="mt-2 text-sm text-red-600"
+                className="mt-2 text-sm text-rose-300"
                 id="password-error"
                 role="alert"
               >
@@ -187,15 +215,17 @@ export default function LoginForm() {
           </div>
 
           <button
-            className="w-full rounded-lg bg-blue-600 px-4 py-3 font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            className="w-full rounded-xl bg-indigo-500 px-4 py-3 font-semibold text-white shadow-lg shadow-indigo-950/40 transition hover:bg-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2 focus:ring-offset-slate-900"
             type="submit"
           >
             Đăng nhập
           </button>
           {status && (
             <p
-              className={`text-center text-sm ${
-                status.type === "success" ? "text-emerald-700" : "text-red-600"
+              className={`rounded-xl border px-4 py-3 text-center text-sm ${
+                status.type === "success"
+                  ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
+                  : "border-rose-500/20 bg-rose-500/10 text-rose-300"
               }`}
               role={status.type === "success" ? "status" : "alert"}
             >
@@ -203,11 +233,11 @@ export default function LoginForm() {
             </p>
           )}
         </form>
-        <p className="mt-6 text-center text-sm text-slate-600">
+        <p className="mt-7 border-t border-slate-800 pt-6 text-center text-sm text-slate-400">
           Chưa có tài khoản?{" "}
           <Link
             href="/register"
-            className="font-semibold text-blue-600 hover:text-blue-700"
+            className="font-semibold text-indigo-300 transition hover:text-indigo-200"
           >
             Đăng ký ngay
           </Link>
