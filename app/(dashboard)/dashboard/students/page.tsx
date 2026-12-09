@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import StudentTable from "@/components/students/StudentTable";
 import { getStudents } from "@/services/student.service";
@@ -10,22 +11,21 @@ export default function StudentsPage() {
 
   return (
     <div>
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-8 flex items-center justify-between gap-4">
         <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.2em] text-indigo-300">
-            Hồ sơ
-          </p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+          <h1 className="text-2xl font-semibold text-white">
             Danh sách sinh viên
           </h1>
-          <p className="mt-3 text-sm text-slate-400">
-            Tra cứu thông tin và hồ sơ sinh viên trong hệ thống.
+          <p className="mt-2 text-sm text-slate-400">
+            Quản lý thông tin sinh viên trong hệ thống.
           </p>
         </div>
-        <span className="inline-flex w-fit items-center rounded-full border border-slate-700 bg-slate-900 px-3.5 py-2 text-sm text-slate-300">
-          <span className="mr-2 h-2 w-2 rounded-full bg-indigo-400" />
-          {students.length} sinh viên
-        </span>
+        <Link
+          href="/dashboard/students/new"
+          className="rounded-xl bg-indigo-500 px-4 py-3 text-sm font-semibold whitespace-nowrap text-white transition hover:bg-indigo-400"
+        >
+          + Thêm sinh viên
+        </Link>
       </div>
       <StudentTable students={students} />
     </div>
