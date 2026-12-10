@@ -6,7 +6,7 @@ import type { Student } from "@/types/student";
 interface DeleteStudentDialogProps {
   student: Student;
   onCancel: () => void;
-  onConfirm: (id: string) => void;
+  onConfirm: (id: string) => Promise<void>;
 }
 
 export default function DeleteStudentDialog({
@@ -16,13 +16,14 @@ export default function DeleteStudentDialog({
 }: DeleteStudentDialogProps) {
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
     const previouslyFocusedElement = document.activeElement;
     cancelButtonRef.current?.focus();
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !isDeleting) {
         onCancel();
       }
     }
@@ -35,13 +36,18 @@ export default function DeleteStudentDialog({
         previouslyFocusedElement.focus();
       }
     };
-  }, [onCancel]);
+  }, [isDeleting, onCancel]);
 
-  function handleConfirm() {
+  async function handleConfirm() {
+    if (isDeleting) {
+      return;
+    }
+
     setError(null);
+    setIsDeleting(true);
 
     try {
-      onConfirm(student.id);
+      await onConfirm(student.id);
       onCancel();
     } catch (caughtError: unknown) {
       setError(
@@ -49,6 +55,8 @@ export default function DeleteStudentDialog({
           ? caughtError.message
           : "Không thể xóa sinh viên.",
       );
+    } finally {
+      setIsDeleting(false);
     }
   }
 
@@ -100,18 +108,20 @@ export default function DeleteStudentDialog({
         <div className="mt-7 flex justify-end gap-3">
           <button
             className="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-300"
+            disabled={isDeleting}
             onClick={onCancel}
             ref={cancelButtonRef}
             type="button"
           >
-            Hủy
+            {isDeleting ? "Đang xử lý..." : "Hủy"}
           </button>
           <button
             className="rounded-xl border border-rose-400/30 bg-rose-500/15 px-4 py-2.5 text-sm font-semibold text-rose-200 transition hover:border-rose-400/50 hover:bg-rose-500/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300"
+            disabled={isDeleting}
             onClick={handleConfirm}
             type="button"
           >
-            Xác nhận xóa
+            {isDeleting ? "Đang xóa..." : "Xác nhận xóa"}
           </button>
         </div>
       </section>

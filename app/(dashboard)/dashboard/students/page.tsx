@@ -3,12 +3,22 @@
 import Link from "next/link";
 import { useStudentData } from "@/contexts/student-data-context";
 import StudentTable from "@/components/students/StudentTable";
-import { deleteStudent } from "@/services/student.service";
+import { deleteStudent, getStudentById } from "@/services/student.service";
+import { deleteStudentAvatar } from "@/services/cloudinary.service";
 
 export default function StudentsPage() {
   const students = useStudentData();
 
-  function handleDeleteStudent(id: string) {
+  async function handleDeleteStudent(id: string): Promise<void> {
+    const student = getStudentById(id);
+    if (!student) {
+      throw new Error("Không tìm thấy sinh viên.");
+    }
+
+    if (student.avatarPublicId) {
+      await deleteStudentAvatar(student.avatarPublicId);
+    }
+
     deleteStudent(id);
   }
 

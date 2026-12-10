@@ -176,4 +176,49 @@ export async function deleteUploadedStudentAvatar(
       apiErrorMessage(payload, "Không thể dọn ảnh tải lên chưa được liên kết."),
     );
   }
+
+  if (
+    !isRecord(payload) ||
+    (payload.result !== "ok" && payload.result !== "not found")
+  ) {
+    throw new Error("Cloudinary không xác nhận đã dọn ảnh chưa được liên kết.");
+  }
+}
+
+export async function deleteStudentAvatar(publicId: string): Promise<void> {
+  if (!publicId.trim()) {
+    throw new Error("Mã ảnh đại diện không hợp lệ.");
+  }
+
+  const response = await fetchWithNetworkMessage("/api/cloudinary/delete", {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ publicId }),
+  });
+  const payload = await readJson(response);
+
+  if (!response.ok) {
+    throw new Error(
+      apiErrorMessage(payload, "Không thể xóa ảnh khỏi Cloudinary."),
+    );
+  }
+
+  if (!isRecord(payload) || payload.success !== true) {
+    throw new Error("Máy chủ không xác nhận đã xóa ảnh Cloudinary.");
+  }
+}
+
+export async function cleanupUnlinkedStudentAvatar(
+  avatar: UploadedStudentAvatar,
+): Promise<void> {
+  if (!avatar.deleteToken) {
+    await deleteStudentAvatar(avatar.avatarPublicId);
+    return;
+  }
+
+  try {
+    await deleteUploadedStudentAvatar(avatar);
+  } catch {
+    await deleteStudentAvatar(avatar.avatarPublicId);
+  }
 }

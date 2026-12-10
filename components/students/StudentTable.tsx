@@ -9,7 +9,7 @@ import type { Student, StudentStatus } from "@/types/student";
 
 interface StudentTableProps {
   students: Student[];
-  onDeleteStudent: (id: string) => void;
+  onDeleteStudent: (id: string) => Promise<void>;
 }
 
 const statusClasses: Record<StudentStatus, string> = {

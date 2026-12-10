@@ -10,7 +10,8 @@ import {
 } from "react";
 import StudentAvatar from "@/components/students/StudentAvatar";
 import {
-  deleteUploadedStudentAvatar,
+  cleanupUnlinkedStudentAvatar,
+  deleteStudentAvatar,
   uploadStudentAvatar,
   validateStudentAvatarFile,
   type UploadedStudentAvatar,
@@ -25,6 +26,9 @@ import type {
 } from "@/types/student";
 
 type FormErrors = Partial<Record<keyof CreateStudentInput, string>>;
+type PendingAvatarCleanup =
+  | { kind: "uploaded"; avatar: UploadedStudentAvatar }
+  | { kind: "stored"; publicId: string };
 
 interface StudentFormProps {
   student?: Student;
@@ -32,6 +36,10 @@ interface StudentFormProps {
 
 export default function StudentForm({ student }: StudentFormProps) {
   const router = useRouter();
+  const [currentAvatar, setCurrentAvatar] = useState<StudentAvatarData>(() => ({
+    avatarUrl: student?.avatarUrl ?? null,
+    avatarPublicId: student?.avatarPublicId ?? null,
+  }));
   const [formData, setFormData] = useState<CreateStudentInput>(() => ({
     studentCode: student?.studentCode ?? "",
     fullName: student?.fullName ?? "",
@@ -52,6 +60,8 @@ export default function StudentForm({ student }: StudentFormProps) {
   const [removeCurrentAvatar, setRemoveCurrentAvatar] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [pendingAvatarCleanup, setPendingAvatarCleanup] =
+    useState<PendingAvatarCleanup | null>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const submitLockRef = useRef(false);
 
@@ -105,6 +115,38 @@ export default function StudentForm({ student }: StudentFormProps) {
     setRemoveCurrentAvatar(true);
   }
 
+  async function retryAvatarCleanup() {
+    if (!pendingAvatarCleanup || submitLockRef.current) {
+      return;
+    }
+
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      if (pendingAvatarCleanup.kind === "uploaded") {
+        await cleanupUnlinkedStudentAvatar(pendingAvatarCleanup.avatar);
+      } else {
+        await deleteStudentAvatar(pendingAvatarCleanup.publicId);
+      }
+
+      const completedCleanup = pendingAvatarCleanup;
+      setPendingAvatarCleanup(null);
+      if (student && completedCleanup.kind === "stored") {
+        router.replace(`/dashboard/students/${student.id}`);
+      }
+    } catch (error: unknown) {
+      setSubmitError(
+        error instanceof Error
+          ? `Chưa thể dọn ảnh trên Cloudinary: ${error.message}`
+          : "Chưa thể dọn ảnh trên Cloudinary. Vui lòng thử lại.",
+      );
+    } finally {
+      submitLockRef.current = false;
+      setIsSubmitting(false);
+    }
+  }
+
   function validateForm(): FormErrors {
     const newErrors: FormErrors = {};
 
@@ -156,7 +198,7 @@ export default function StudentForm({ student }: StudentFormProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (submitLockRef.current) {
+    if (submitLockRef.current || pendingAvatarCleanup) {
       return;
     }
     setSubmitError(null);
@@ -189,15 +231,16 @@ export default function StudentForm({ student }: StudentFormProps) {
           }
         : undefined;
 
+      let savedStudent: Student;
       try {
         if (student) {
-          updateStudent(
+          savedStudent = updateStudent(
             student.id,
             formData,
             avatarData ?? (removeCurrentAvatar ? null : undefined),
           );
         } else {
-          createStudent(formData, avatarData);
+          savedStudent = createStudent(formData, avatarData);
         }
       } catch (error: unknown) {
         let message =
@@ -208,21 +251,52 @@ export default function StudentForm({ student }: StudentFormProps) {
               : "Không thể thêm sinh viên.";
 
         if (uploadedAvatar) {
-          if (!uploadedAvatar.deleteToken) {
+          try {
+            await cleanupUnlinkedStudentAvatar(uploadedAvatar);
+          } catch {
+            setPendingAvatarCleanup({ kind: "uploaded", avatar: uploadedAvatar });
             message +=
-              " Ảnh đã tải lên nhưng không có mã xóa tạm để dọn tài nguyên.";
-          } else {
-            try {
-              await deleteUploadedStudentAvatar(uploadedAvatar);
-            } catch {
-              message +=
-                " Không thể dọn ảnh mới đã tải lên nhưng chưa được liên kết.";
-            }
+              " Không thể dọn ảnh mới chưa được liên kết. Có thể thử dọn lại bên dưới.";
           }
         }
 
         setSubmitError(message);
         return;
+      }
+
+      if (student) {
+        const previousPublicId = currentAvatar.avatarPublicId;
+        setCurrentAvatar({
+          avatarUrl: savedStudent.avatarUrl,
+          avatarPublicId: savedStudent.avatarPublicId,
+        });
+
+        if (
+          previousPublicId &&
+          previousPublicId !== savedStudent.avatarPublicId
+        ) {
+          setSelectedAvatarFile(null);
+          setPreviewUrl(null);
+          setRemoveCurrentAvatar(false);
+          if (avatarInputRef.current) {
+            avatarInputRef.current.value = "";
+          }
+
+          try {
+            await deleteStudentAvatar(previousPublicId);
+          } catch {
+            setPendingAvatarCleanup({
+              kind: "stored",
+              publicId: previousPublicId,
+            });
+            setSubmitError(
+              savedStudent.avatarPublicId
+                ? "Thông tin và ảnh mới đã được lưu, nhưng ảnh Cloudinary cũ chưa được dọn. Có thể thử dọn lại bên dưới."
+                : "Ảnh đã được gỡ khỏi hồ sơ, nhưng tài nguyên Cloudinary chưa được xóa. Có thể thử dọn lại bên dưới.",
+            );
+            return;
+          }
+        }
       }
 
       router.replace(
@@ -249,6 +323,10 @@ export default function StudentForm({ student }: StudentFormProps) {
       noValidate
       onSubmit={handleSubmit}
     >
+      <fieldset
+        className="contents"
+        disabled={isSubmitting || pendingAvatarCleanup !== null}
+      >
       <div className="space-y-3">
         <label
           className="block text-sm font-medium text-slate-300"
@@ -260,8 +338,7 @@ export default function StudentForm({ student }: StudentFormProps) {
           <StudentAvatar
             fullName={formData.fullName}
             avatarUrl={
-              previewUrl ??
-              (removeCurrentAvatar ? null : (student?.avatarUrl ?? null))
+              previewUrl ?? (removeCurrentAvatar ? null : currentAvatar.avatarUrl)
             }
             variant="form"
           />
@@ -297,7 +374,7 @@ export default function StudentForm({ student }: StudentFormProps) {
             )}
           </div>
           {(selectedAvatarFile ||
-            (student?.avatarUrl && !removeCurrentAvatar)) && (
+            (currentAvatar.avatarUrl && !removeCurrentAvatar)) && (
             <button
               className="rounded-lg border border-rose-400/20 px-3 py-2 text-sm font-medium text-rose-300 transition hover:border-rose-400/50 hover:bg-rose-400/10 disabled:opacity-50"
               disabled={isSubmitting}
@@ -601,7 +678,7 @@ export default function StudentForm({ student }: StudentFormProps) {
           </p>
         )}
       </div>
-
+      </fieldset>
       {submitError && (
         <p
           className="rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
@@ -610,10 +687,20 @@ export default function StudentForm({ student }: StudentFormProps) {
           {submitError}
         </p>
       )}
+      {pendingAvatarCleanup && (
+        <button
+          className="w-full rounded-xl border border-rose-400/30 px-4 py-3 text-sm font-semibold text-rose-200 transition hover:bg-rose-400/10 disabled:cursor-not-allowed disabled:opacity-60"
+          disabled={isSubmitting}
+          onClick={retryAvatarCleanup}
+          type="button"
+        >
+          {isSubmitting ? "Đang dọn ảnh..." : "Thử dọn ảnh Cloudinary"}
+        </button>
+      )}
 
       <button
         className="w-full rounded-xl bg-indigo-500 px-4 py-3 font-semibold text-white shadow-lg shadow-indigo-950/40 transition hover:bg-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
-        disabled={isSubmitting}
+        disabled={isSubmitting || pendingAvatarCleanup !== null}
         type="submit"
       >
         {isUploading
