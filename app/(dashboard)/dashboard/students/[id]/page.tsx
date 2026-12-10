@@ -1,130 +1,191 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { useState } from "react";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import PageHeader from "@/components/ui/PageHeader";
 import StudentAvatar from "@/components/students/StudentAvatar";
+import StudentStatusBadge from "@/components/students/StudentStatusBadge";
+import DeleteStudentDialog from "@/components/students/DeleteStudentDialog";
 import { useStudentData } from "@/contexts/student-data-context";
-import { getStudentStatusLabel } from "@/lib/student-status";
+import { useToast } from "@/contexts/toast-context";
+import { deleteStudentAvatar } from "@/services/cloudinary.service";
+import { deleteStudent } from "@/services/student.service";
 
 export default function StudentDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const showToast = useToast();
   const students = useStudentData();
   const student = students.find((currentStudent) => currentStudent.id === id);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+
+  async function handleDeleteStudent(studentId: string): Promise<void> {
+    if (!student || student.id !== studentId) {
+      throw new Error("Không tìm thấy sinh viên.");
+    }
+
+    if (student.avatarPublicId) {
+      await deleteStudentAvatar(student.avatarPublicId);
+    }
+
+    deleteStudent(studentId);
+    showToast(`Đã xóa sinh viên ${student.fullName}.`);
+    router.replace("/dashboard/students");
+  }
 
   if (!student) {
     return (
-      <div className="rounded-2xl border border-slate-800 bg-slate-900/70 px-6 py-14 text-center shadow-xl shadow-black/10">
-        <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl border border-rose-400/20 bg-rose-400/10 text-xl text-rose-300">
-          !
-        </span>
-        <p className="mt-4 text-lg font-semibold text-white">
+      <Card className="px-6 py-14 text-center">
+        <p className="text-lg font-semibold text-slate-100">
           Không tìm thấy sinh viên
+        </p>
+        <p className="mt-2 text-sm text-slate-400">
+          Hồ sơ có thể đã bị xóa hoặc không còn khả dụng.
         </p>
         <Link
           href="/dashboard/students"
-          className="mt-6 inline-flex rounded-xl border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm font-medium text-slate-200 transition hover:bg-slate-700"
+          className="mt-6 inline-flex min-h-10 items-center rounded-xl border border-slate-700 bg-slate-800 px-4 text-sm font-medium text-slate-200 transition hover:bg-slate-700"
         >
           Quay lại danh sách
         </Link>
-      </div>
+      </Card>
     );
   }
 
   return (
-    <div className="space-y-7">
-      <Link
-        href="/dashboard/students"
-        className="inline-flex items-center gap-2 text-sm font-medium text-slate-400 transition hover:text-white"
-      >
-        <span aria-hidden="true">&larr;</span> Danh sách sinh viên
-      </Link>
+    <div className="space-y-6">
+      <PageHeader
+        actions={
+          <>
+            <Link
+              className="inline-flex min-h-10 items-center rounded-xl border border-indigo-400/25 bg-indigo-500 px-4 text-sm font-medium text-white transition-colors hover:bg-indigo-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300"
+              href={`/dashboard/students/${student.id}/edit`}
+            >
+              Chỉnh sửa
+            </Link>
+            <Button
+              onClick={() => setIsDeleteDialogOpen(true)}
+              variant="danger"
+            >
+              Xóa sinh viên
+            </Button>
+          </>
+        }
+        description={`Hồ sơ sinh viên ${student.studentCode}`}
+        eyebrow="Hồ sơ sinh viên"
+        title="Chi tiết sinh viên"
+      />
 
-      <div>
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-indigo-300">
-          Hồ sơ sinh viên
-        </p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-          Chi tiết sinh viên
-        </h1>
-      </div>
-
-      <section className="overflow-hidden rounded-3xl border border-slate-800 bg-slate-900/70 shadow-2xl shadow-black/20">
-        <div className="flex flex-col gap-5 border-b border-slate-800 bg-linear-to-r from-slate-900 to-indigo-950/40 p-6 sm:flex-row sm:items-center sm:p-8">
+      <Card className="overflow-hidden">
+        <div className="flex flex-col gap-5 border-b border-slate-800 p-5 sm:flex-row sm:items-center sm:p-7">
           <StudentAvatar
             fullName={student.fullName}
             avatarUrl={student.avatarUrl}
             variant="detail"
           />
-          <div>
-            <p className="text-sm text-slate-400">{student.studentCode}</p>
-            <h2 className="mt-1 text-2xl font-semibold text-white">
+          <div className="min-w-0">
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+              Mã sinh viên
+            </p>
+            <p className="mt-1 font-mono text-sm text-slate-300">
+              {student.studentCode}
+            </p>
+            <h2 className="mt-2 text-xl font-semibold text-slate-100">
               {student.fullName}
             </h2>
-            <span className="mt-3 inline-flex rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-slate-300">
-              {getStudentStatusLabel(student.status)}
-            </span>
+            <div className="mt-3">
+              <StudentStatusBadge status={student.status} />
+            </div>
           </div>
         </div>
 
-        <dl className="grid gap-3 p-5 sm:grid-cols-2 sm:p-8">
-          <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4">
-            <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Mã sinh viên
-            </dt>
-            <dd className="mt-2 text-sm font-medium text-slate-200">
-              {student.studentCode}
-            </dd>
-          </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4">
-            <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Họ tên
-            </dt>
-            <dd className="mt-2 text-sm font-medium text-slate-200">
-              {student.fullName}
-            </dd>
-          </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4">
-            <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Email
-            </dt>
-            <dd className="mt-2 break-all text-sm font-medium text-slate-200">
-              {student.email}
-            </dd>
-          </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4">
-            <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Số điện thoại
-            </dt>
-            <dd className="mt-2 text-sm font-medium text-slate-200">
-              {student.phone}
-            </dd>
-          </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4">
-            <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Ngày sinh
-            </dt>
-            <dd className="mt-2 text-sm font-medium text-slate-200">
-              {student.dateOfBirth}
-            </dd>
-          </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4">
-            <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Giới tính
-            </dt>
-            <dd className="mt-2 text-sm font-medium text-slate-200">
-              {student.gender}
-            </dd>
-          </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-950/40 p-4 sm:col-span-2">
-            <dt className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Địa chỉ
-            </dt>
-            <dd className="mt-2 text-sm font-medium text-slate-200">
-              {student.address}
-            </dd>
-          </div>
-        </dl>
-      </section>
+        <div className="grid gap-5 p-5 sm:p-7 lg:grid-cols-2">
+          <section aria-labelledby="student-basic-info">
+            <h3
+              className="text-sm font-semibold text-slate-100"
+              id="student-basic-info"
+            >
+              Thông tin cơ bản
+            </h3>
+            <dl className="mt-3 divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-950/40 px-4">
+              <div className="flex flex-wrap justify-between gap-2 py-3">
+                <dt className="text-sm text-slate-400">Ngày sinh</dt>
+                <dd className="text-sm font-medium text-slate-200">
+                  {student.dateOfBirth}
+                </dd>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2 py-3">
+                <dt className="text-sm text-slate-400">Giới tính</dt>
+                <dd className="text-sm font-medium text-slate-200">
+                  {student.gender}
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <section aria-labelledby="student-contact-info">
+            <h3
+              className="text-sm font-semibold text-slate-100"
+              id="student-contact-info"
+            >
+              Thông tin liên hệ
+            </h3>
+            <dl className="mt-3 divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-950/40 px-4">
+              <div className="py-3">
+                <dt className="text-sm text-slate-400">Email</dt>
+                <dd className="mt-1 break-all text-sm font-medium text-slate-200">
+                  {student.email}
+                </dd>
+              </div>
+              <div className="flex flex-wrap justify-between gap-2 py-3">
+                <dt className="text-sm text-slate-400">Số điện thoại</dt>
+                <dd className="text-sm font-medium text-slate-200">
+                  {student.phone}
+                </dd>
+              </div>
+              <div className="py-3">
+                <dt className="text-sm text-slate-400">Địa chỉ</dt>
+                <dd className="mt-1 text-sm font-medium text-slate-200">
+                  {student.address}
+                </dd>
+              </div>
+            </dl>
+          </section>
+
+          <section
+            aria-labelledby="student-other-info"
+            className="sm:col-span-2"
+          >
+            <h3
+              className="text-sm font-semibold text-slate-100"
+              id="student-other-info"
+            >
+              Thông tin khác
+            </h3>
+            <dl className="mt-3 rounded-xl border border-slate-800 bg-slate-950/40 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <dt className="text-sm text-slate-400">
+                  Trạng thái hồ sơ
+                </dt>
+                <dd>
+                  <StudentStatusBadge status={student.status} />
+                </dd>
+              </div>
+            </dl>
+          </section>
+        </div>
+      </Card>
+
+      {isDeleteDialogOpen && (
+        <DeleteStudentDialog
+          onCancel={() => setIsDeleteDialogOpen(false)}
+          onConfirm={handleDeleteStudent}
+          student={student}
+        />
+      )}
     </div>
   );
 }

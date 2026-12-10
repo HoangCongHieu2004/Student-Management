@@ -1,28 +1,23 @@
 import Link from "next/link";
 import StudentForm from "@/components/students/StudentForm";
+import PageHeader from "@/components/ui/PageHeader";
 
 export default function NewStudentPage() {
   return (
-    <div className="space-y-7">
-      <Link
-        href="/dashboard/students"
-        className="inline-flex items-center gap-2 text-sm font-medium text-slate-400 transition hover:text-white"
-      >
-        <span aria-hidden="true">&larr;</span> Danh sách sinh viên
-      </Link>
-
-      <div>
-        <p className="text-sm font-semibold uppercase tracking-[0.2em] text-indigo-300">
-          Hồ sơ sinh viên
-        </p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-          Thêm sinh viên mới
-        </h1>
-        <p className="mt-3 text-sm text-slate-400">
-          Nhập thông tin để thêm sinh viên vào hệ thống.
-        </p>
-      </div>
-
+    <div className="space-y-6">
+      <PageHeader
+        actions={
+          <Link
+            href="/dashboard/students"
+            className="inline-flex min-h-10 items-center rounded-xl border border-slate-700 bg-slate-900 px-4 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+          >
+            Quay lại danh sách
+          </Link>
+        }
+        description="Nhập thông tin để tạo hồ sơ sinh viên mới."
+        eyebrow="Hồ sơ sinh viên"
+        title="Thêm sinh viên"
+      />
       <StudentForm />
     </div>
   );

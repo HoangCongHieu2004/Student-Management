@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
@@ -9,6 +10,9 @@ import {
   type FormEvent,
 } from "react";
 import StudentAvatar from "@/components/students/StudentAvatar";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
+import { useToast } from "@/contexts/toast-context";
 import {
   cleanupUnlinkedStudentAvatar,
   deleteStudentAvatar,
@@ -36,6 +40,7 @@ interface StudentFormProps {
 
 export default function StudentForm({ student }: StudentFormProps) {
   const router = useRouter();
+  const showToast = useToast();
   const [currentAvatar, setCurrentAvatar] = useState<StudentAvatarData>(() => ({
     avatarUrl: student?.avatarUrl ?? null,
     avatarPublicId: student?.avatarPublicId ?? null,
@@ -132,6 +137,11 @@ export default function StudentForm({ student }: StudentFormProps) {
 
       const completedCleanup = pendingAvatarCleanup;
       setPendingAvatarCleanup(null);
+      showToast(
+        completedCleanup.kind === "stored"
+          ? "Ảnh cũ đã được dọn. Thông tin sinh viên đã được lưu."
+          : "Đã dọn ảnh tải lên chưa được liên kết.",
+      );
       if (student && completedCleanup.kind === "stored") {
         router.replace(`/dashboard/students/${student.id}`);
       }
@@ -261,6 +271,7 @@ export default function StudentForm({ student }: StudentFormProps) {
         }
 
         setSubmitError(message);
+        showToast(message, "error");
         return;
       }
 
@@ -294,22 +305,32 @@ export default function StudentForm({ student }: StudentFormProps) {
                 ? "Thông tin và ảnh mới đã được lưu, nhưng ảnh Cloudinary cũ chưa được dọn. Có thể thử dọn lại bên dưới."
                 : "Ảnh đã được gỡ khỏi hồ sơ, nhưng tài nguyên Cloudinary chưa được xóa. Có thể thử dọn lại bên dưới.",
             );
+            showToast(
+              "Thông tin đã lưu, nhưng ảnh Cloudinary cũ chưa được dọn.",
+              "warning",
+            );
             return;
           }
         }
       }
 
+      showToast(
+        student
+          ? "Đã cập nhật thông tin sinh viên."
+          : "Đã thêm sinh viên mới.",
+      );
       router.replace(
         student ? `/dashboard/students/${student.id}` : "/dashboard/students",
       );
     } catch (error: unknown) {
-      setSubmitError(
+      const message =
         error instanceof Error
           ? error.message
           : student
             ? "Không thể cập nhật sinh viên."
-            : "Không thể thêm sinh viên.",
-      );
+            : "Không thể thêm sinh viên.";
+      setSubmitError(message);
+      showToast(message, "error");
     } finally {
       submitLockRef.current = false;
       setIsSubmitting(false);
@@ -319,80 +340,100 @@ export default function StudentForm({ student }: StudentFormProps) {
 
   return (
     <form
-      className="max-w-xl space-y-5 rounded-2xl border border-slate-800 bg-slate-900/70 p-6 shadow-xl shadow-black/10"
+      className="max-w-4xl space-y-5"
       noValidate
       onSubmit={handleSubmit}
     >
       <fieldset
-        className="contents"
+        className="space-y-5"
         disabled={isSubmitting || pendingAvatarCleanup !== null}
       >
-      <div className="space-y-3">
-        <label
-          className="block text-sm font-medium text-slate-300"
-          htmlFor="student-avatar"
-        >
-          Ảnh đại diện
-        </label>
-        <div className="flex flex-wrap items-center gap-4">
-          <StudentAvatar
-            fullName={formData.fullName}
-            avatarUrl={
-              previewUrl ?? (removeCurrentAvatar ? null : currentAvatar.avatarUrl)
-            }
-            variant="form"
-          />
-          <div className="min-w-0 flex-1">
-            <input
-              ref={avatarInputRef}
-              accept="image/jpeg,image/png,image/webp"
-              aria-describedby={avatarError ? "student-avatar-error" : undefined}
-              aria-invalid={Boolean(avatarError)}
-              className="block w-full text-sm text-slate-300 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-500/15 file:px-4 file:py-2 file:font-medium file:text-indigo-200 hover:file:bg-indigo-500/25 disabled:opacity-50"
-              disabled={isSubmitting}
-              id="student-avatar"
-              name="avatar"
-              onChange={handleAvatarChange}
-              type="file"
-            />
-            <p className="mt-2 text-xs text-slate-400">
-              JPG, JPEG, PNG hoặc WebP; dung lượng tối đa 5 MB.
+        <Card className="p-5 sm:p-6">
+          <div className="mb-4">
+            <h2 className="text-base font-semibold text-slate-100">
+              Ảnh đại diện
+            </h2>
+            <p className="mt-1 text-sm text-slate-400">
+              Tùy chọn; ảnh chỉ được tải lên khi lưu hồ sơ.
             </p>
-            {isUploading && (
-              <p className="mt-2 text-sm text-indigo-300" role="status">
-                Đang tải ảnh lên Cloudinary...
-              </p>
-            )}
-            {avatarError && (
-              <p
-                className="mt-2 text-sm text-rose-300"
-                id="student-avatar-error"
-                role="alert"
+          </div>
+          <div className="flex flex-wrap items-center gap-4">
+            <StudentAvatar
+              fullName={formData.fullName}
+              avatarUrl={
+                previewUrl ??
+                (removeCurrentAvatar ? null : currentAvatar.avatarUrl)
+              }
+              variant="form"
+            />
+            <div className="min-w-0 flex-1">
+              <label
+                className="block text-sm font-medium text-slate-300"
+                htmlFor="student-avatar"
               >
-                {avatarError}
+                Chọn ảnh
+              </label>
+              <input
+                ref={avatarInputRef}
+                accept="image/jpeg,image/png,image/webp"
+                aria-describedby={avatarError ? "student-avatar-error" : undefined}
+                aria-invalid={Boolean(avatarError)}
+                className="mt-2 block w-full text-sm text-slate-300 file:mr-4 file:rounded-lg file:border-0 file:bg-indigo-500/15 file:px-4 file:py-2 file:font-medium file:text-indigo-200 hover:file:bg-indigo-500/25 disabled:opacity-50"
+                disabled={isSubmitting}
+                id="student-avatar"
+                name="avatar"
+                onChange={handleAvatarChange}
+                type="file"
+              />
+              <p className="mt-2 text-xs text-slate-400">
+                JPG, JPEG, PNG hoặc WebP; dung lượng tối đa 5 MB.
               </p>
+              {isUploading && (
+                <p className="mt-2 text-sm text-indigo-300" role="status">
+                  Đang tải ảnh lên Cloudinary...
+                </p>
+              )}
+              {avatarError && (
+                <p
+                  className="mt-2 text-sm text-rose-300"
+                  id="student-avatar-error"
+                  role="alert"
+                >
+                  {avatarError}
+                </p>
+              )}
+            </div>
+            {(selectedAvatarFile ||
+              (currentAvatar.avatarUrl && !removeCurrentAvatar)) && (
+              <Button
+                disabled={isSubmitting}
+                onClick={handleRemoveAvatar}
+                size="sm"
+                type="button"
+                variant="danger"
+              >
+                {selectedAvatarFile ? "Bỏ ảnh đã chọn" : "Xóa ảnh đại diện"}
+              </Button>
             )}
           </div>
-          {(selectedAvatarFile ||
-            (currentAvatar.avatarUrl && !removeCurrentAvatar)) && (
-            <button
-              className="rounded-lg border border-rose-400/20 px-3 py-2 text-sm font-medium text-rose-300 transition hover:border-rose-400/50 hover:bg-rose-400/10 disabled:opacity-50"
-              disabled={isSubmitting}
-              onClick={handleRemoveAvatar}
-              type="button"
-            >
-              {selectedAvatarFile ? "Bỏ ảnh đã chọn" : "Xóa ảnh đại diện"}
-            </button>
-          )}
-        </div>
-      </div>
+        </Card>
 
+        <Card className="space-y-5 p-5 sm:p-6">
+          <div>
+            <h2 className="text-base font-semibold text-slate-100">
+              Thông tin sinh viên
+            </h2>
+            <p className="mt-1 text-sm text-slate-400">
+              Các trường có dấu * là bắt buộc.
+            </p>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
       <div>
         <label
           className="mb-2 block text-sm font-medium text-slate-300"
           htmlFor="student-code"
         >
-          Mã sinh viên
+          Mã sinh viên <span className="text-rose-300">*</span>
         </label>
         <input
           autoComplete="off"
@@ -407,6 +448,8 @@ export default function StudentForm({ student }: StudentFormProps) {
             }))
           }
           placeholder="Nhập mã sinh viên"
+          required
+          aria-required="true"
           aria-invalid={Boolean(errors.studentCode)}
           aria-describedby={
             errors.studentCode ? "student-code-error" : undefined
@@ -429,7 +472,7 @@ export default function StudentForm({ student }: StudentFormProps) {
           className="mb-2 block text-sm font-medium text-slate-300"
           htmlFor="student-full-name"
         >
-          Họ và tên
+          Họ và tên <span className="text-rose-300">*</span>
         </label>
         <input
           autoComplete="name"
@@ -444,6 +487,8 @@ export default function StudentForm({ student }: StudentFormProps) {
             }))
           }
           placeholder="Nhập họ và tên"
+          required
+          aria-required="true"
           aria-invalid={Boolean(errors.fullName)}
           aria-describedby={
             errors.fullName ? "student-full-name-error" : undefined
@@ -466,7 +511,7 @@ export default function StudentForm({ student }: StudentFormProps) {
           className="mb-2 block text-sm font-medium text-slate-300"
           htmlFor="student-email"
         >
-          Email
+          Email <span className="text-rose-300">*</span>
         </label>
         <input
           autoComplete="email"
@@ -482,6 +527,8 @@ export default function StudentForm({ student }: StudentFormProps) {
           }
           placeholder="Nhập email"
           type="email"
+          required
+          aria-required="true"
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? "student-email-error" : undefined}
           value={formData.email}
@@ -502,7 +549,7 @@ export default function StudentForm({ student }: StudentFormProps) {
           className="mb-2 block text-sm font-medium text-slate-300"
           htmlFor="student-phone"
         >
-          Số điện thoại
+          Số điện thoại <span className="text-rose-300">*</span>
         </label>
         <input
           autoComplete="tel"
@@ -518,6 +565,8 @@ export default function StudentForm({ student }: StudentFormProps) {
           }
           placeholder="Nhập số điện thoại"
           type="tel"
+          required
+          aria-required="true"
           aria-invalid={Boolean(errors.phone)}
           aria-describedby={errors.phone ? "student-phone-error" : undefined}
           value={formData.phone}
@@ -538,7 +587,7 @@ export default function StudentForm({ student }: StudentFormProps) {
           className="mb-2 block text-sm font-medium text-slate-300"
           htmlFor="student-date-of-birth"
         >
-          Ngày sinh
+          Ngày sinh <span className="text-rose-300">*</span>
         </label>
         <input
           className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
@@ -552,6 +601,8 @@ export default function StudentForm({ student }: StudentFormProps) {
             }))
           }
           type="date"
+          required
+          aria-required="true"
           aria-invalid={Boolean(errors.dateOfBirth)}
           aria-describedby={
             errors.dateOfBirth ? "student-date-of-birth-error" : undefined
@@ -574,13 +625,15 @@ export default function StudentForm({ student }: StudentFormProps) {
           className="mb-2 block text-sm font-medium text-slate-300"
           htmlFor="student-gender"
         >
-          Giới tính
+          Giới tính <span className="text-rose-300">*</span>
         </label>
         <select
           className="w-full cursor-pointer rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
           disabled={isSubmitting}
           id="student-gender"
           name="gender"
+          required
+          aria-required="true"
           onChange={(event) =>
             setFormData((prev) => ({
               ...prev,
@@ -611,7 +664,7 @@ export default function StudentForm({ student }: StudentFormProps) {
           className="mb-2 block text-sm font-medium text-slate-300"
           htmlFor="student-address"
         >
-          Địa chỉ
+          Địa chỉ <span className="text-rose-300">*</span>
         </label>
         <input
           autoComplete="street-address"
@@ -627,6 +680,8 @@ export default function StudentForm({ student }: StudentFormProps) {
           }
           placeholder="Nhập địa chỉ"
           type="text"
+          required
+          aria-required="true"
           aria-invalid={Boolean(errors.address)}
           aria-describedby={errors.address ? "student-address-error" : undefined}
           value={formData.address}
@@ -647,13 +702,15 @@ export default function StudentForm({ student }: StudentFormProps) {
           className="mb-2 block text-sm font-medium text-slate-300"
           htmlFor="student-status"
         >
-          Trạng thái
+          Trạng thái <span className="text-rose-300">*</span>
         </label>
         <select
           className="w-full cursor-pointer rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
           disabled={isSubmitting}
           id="student-status"
           name="status"
+          required
+          aria-required="true"
           onChange={(event) =>
             setFormData((prev) => ({
               ...prev,
@@ -678,6 +735,8 @@ export default function StudentForm({ student }: StudentFormProps) {
           </p>
         )}
       </div>
+          </div>
+        </Card>
       </fieldset>
       {submitError && (
         <p
@@ -688,20 +747,32 @@ export default function StudentForm({ student }: StudentFormProps) {
         </p>
       )}
       {pendingAvatarCleanup && (
-        <button
-          className="w-full rounded-xl border border-rose-400/30 px-4 py-3 text-sm font-semibold text-rose-200 transition hover:bg-rose-400/10 disabled:cursor-not-allowed disabled:opacity-60"
+        <Button
+          className="w-full"
           disabled={isSubmitting}
           onClick={retryAvatarCleanup}
           type="button"
+          variant="danger"
         >
           {isSubmitting ? "Đang dọn ảnh..." : "Thử dọn ảnh Cloudinary"}
-        </button>
+        </Button>
       )}
 
-      <button
-        className="w-full rounded-xl bg-indigo-500 px-4 py-3 font-semibold text-white shadow-lg shadow-indigo-950/40 transition hover:bg-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
+      <div className="flex flex-col-reverse gap-3 border-t border-slate-800 pt-5 sm:flex-row sm:justify-end">
+      <Link
+        className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-4 text-sm font-medium text-slate-300 transition-colors hover:bg-slate-800 hover:text-white"
+        href={
+          student ? `/dashboard/students/${student.id}` : "/dashboard/students"
+        }
+      >
+        Hủy
+      </Link>
+      <Button
         disabled={isSubmitting || pendingAvatarCleanup !== null}
+        loading={isSubmitting}
+        size="md"
         type="submit"
+        variant="primary"
       >
         {isUploading
           ? "Đang tải ảnh lên..."
@@ -710,7 +781,8 @@ export default function StudentForm({ student }: StudentFormProps) {
             : student
               ? "Lưu thay đổi"
               : "Thêm sinh viên"}
-      </button>
+      </Button>
+      </div>
     </form>
   );
 }

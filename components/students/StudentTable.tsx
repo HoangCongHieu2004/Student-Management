@@ -4,19 +4,13 @@ import Link from "next/link";
 import { useCallback, useState } from "react";
 import DeleteStudentDialog from "@/components/students/DeleteStudentDialog";
 import StudentAvatar from "@/components/students/StudentAvatar";
-import { getStudentStatusLabel } from "@/lib/student-status";
-import type { Student, StudentStatus } from "@/types/student";
+import StudentStatusBadge from "@/components/students/StudentStatusBadge";
+import type { Student } from "@/types/student";
 
 interface StudentTableProps {
   students: Student[];
   onDeleteStudent: (id: string) => Promise<void>;
 }
-
-const statusClasses: Record<StudentStatus, string> = {
-  studying: "border-emerald-500/20 bg-emerald-500/10 text-emerald-300",
-  graduated: "border-indigo-500/20 bg-indigo-500/10 text-indigo-300",
-  suspended: "border-amber-500/20 bg-amber-500/10 text-amber-300",
-};
 
 export default function StudentTable({
   students,
@@ -49,7 +43,12 @@ export default function StudentTable({
   return (
     <>
       <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/70 shadow-xl shadow-black/10">
-        <div className="overflow-x-auto">
+        <div
+          aria-label="Bảng sinh viên, có thể cuộn ngang trên màn hình nhỏ"
+          className="overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
+          role="region"
+          tabIndex={0}
+        >
           <table className="min-w-full divide-y divide-slate-800 text-left">
             <caption className="sr-only">Danh sách sinh viên</caption>
             <thead className="bg-slate-900/90">
@@ -128,11 +127,7 @@ export default function StudentTable({
                     {student.phone}
                   </td>
                   <td className="whitespace-nowrap px-5 py-4">
-                    <span
-                      className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-medium ${statusClasses[student.status]}`}
-                    >
-                      {getStudentStatusLabel(student.status)}
-                    </span>
+                    <StudentStatusBadge status={student.status} />
                   </td>
                   <td className="whitespace-nowrap px-5 py-4">
                     <div className="flex items-center gap-2">
