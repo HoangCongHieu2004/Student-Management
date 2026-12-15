@@ -9,9 +9,11 @@ import PageHeader from "@/components/ui/PageHeader";
 import StudentAvatar from "@/components/students/StudentAvatar";
 import StudentStatusBadge from "@/components/students/StudentStatusBadge";
 import DeleteStudentDialog from "@/components/students/DeleteStudentDialog";
-import { useStudentData } from "@/contexts/student-data-context";
+import {
+  useStudentData,
+  useStudentDataStatus,
+} from "@/contexts/student-data-context";
 import { useToast } from "@/contexts/toast-context";
-import { deleteStudentAvatar } from "@/services/cloudinary.service";
 import { deleteStudent } from "@/services/student.service";
 
 export default function StudentDetailPage() {
@@ -19,6 +21,7 @@ export default function StudentDetailPage() {
   const router = useRouter();
   const showToast = useToast();
   const students = useStudentData();
+  const { isLoading, error } = useStudentDataStatus();
   const student = students.find((currentStudent) => currentStudent.id === id);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
@@ -27,13 +30,25 @@ export default function StudentDetailPage() {
       throw new Error("Không tìm thấy sinh viên.");
     }
 
-    if (student.avatarPublicId) {
-      await deleteStudentAvatar(student.avatarPublicId);
-    }
-
-    deleteStudent(studentId);
+    await deleteStudent(studentId);
     showToast(`Đã xóa sinh viên ${student.fullName}.`);
     router.replace("/dashboard/students");
+  }
+
+  if (isLoading) {
+    return (
+      <Card className="px-6 py-14 text-center" role="status">
+        <p className="text-sm text-slate-400">Đang tải hồ sơ sinh viên...</p>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card className="px-6 py-14 text-center">
+        <p className="text-sm text-rose-300" role="alert">{error}</p>
+      </Card>
+    );
   }
 
   if (!student) {

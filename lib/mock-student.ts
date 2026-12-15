@@ -13,6 +13,8 @@ export const mockStudents: Student[] = [
     status: "studying",
     avatarUrl: null,
     avatarPublicId: null,
+    isDeleted: false,
+    deletedAt: null,
   },
   {
     id: "2",
@@ -26,6 +28,8 @@ export const mockStudents: Student[] = [
     status: "studying",
     avatarUrl: null,
     avatarPublicId: null,
+    isDeleted: false,
+    deletedAt: null,
   },
   {
     id: "3",
@@ -39,5 +43,7 @@ export const mockStudents: Student[] = [
     status: "graduated",
     avatarUrl: null,
     avatarPublicId: null,
+    isDeleted: false,
+    deletedAt: null,
   },
 ];

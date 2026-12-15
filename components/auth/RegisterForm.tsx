@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
-import { registerUser } from "@/lib/auth";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type FormErrors = {
-  username?: string;
+  email?: string;
   password?: string;
   confirmPassword?: string;
 };
@@ -16,27 +16,29 @@ type FormStatus = {
 };
 
 export default function RegisterForm() {
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
   const [status, setStatus] = useState<FormStatus | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const nextErrors: FormErrors = {};
+    const trimmedEmail = email.trim().toLowerCase();
 
-    const trimmedUsername = username.trim();
-
-    if (!trimmedUsername) {
-      nextErrors.username = "Vui lòng nhập tên đăng nhập.";
-    } else if (trimmedUsername.length < 6) {
-      nextErrors.username = "Tên đăng nhập phải có ít nhất 6 ký tự.";
+    if (!trimmedEmail) {
+      nextErrors.email = "Vui lòng nhập email.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      nextErrors.email = "Vui lòng nhập email hợp lệ.";
     }
 
     if (!password) {
       nextErrors.password = "Vui lòng nhập mật khẩu.";
+    } else if (password.length < 6) {
+      nextErrors.password = "Mật khẩu phải có ít nhất 6 ký tự.";
     }
 
     if (!confirmPassword) {
@@ -52,28 +54,81 @@ export default function RegisterForm() {
     }
 
     setErrors({});
+    setStatus(null);
+    setIsSubmitting(true);
 
     try {
-      const registered = registerUser({
-        username: trimmedUsername,
+      const supabase = createSupabaseBrowserClient();
+      const { data, error } = await supabase.auth.signUp({
+        email: trimmedEmail,
         password,
+        options: {
+          emailRedirectTo: `${window.location.origin}/auth/callback`,
+        },
       });
 
-      if (!registered) {
-        setErrors({ username: "Tên đăng nhập này đã được sử dụng." });
+      if (error) {
+        if (
+          error.code === "user_already_exists" ||
+          error.code === "email_exists"
+        ) {
+          setErrors({ email: "Email này đã được sử dụng." });
+        } else if (error.code === "weak_password") {
+          setErrors({ password: "Mật khẩu không đáp ứng yêu cầu bảo mật." });
+        } else if (error.code === "email_address_invalid") {
+          setErrors({ email: "Email không hợp lệ." });
+        } else if (error.code === "over_request_rate_limit") {
+          setStatus({
+            message: "Bạn đã gửi quá nhiều yêu cầu. Vui lòng thử lại sau.",
+            type: "error",
+          });
+        } else if (
+          error.message.toLowerCase().includes("network") ||
+          error.message.toLowerCase().includes("fetch")
+        ) {
+          setStatus({
+            message: "Không thể kết nối Supabase. Vui lòng thử lại.",
+            type: "error",
+          });
+        } else {
+          console.error("Supabase signUp error:", {
+            code: error.code,
+            message: error.message,
+            status: error.status,
+          });
+
+          setStatus({
+            message: `Lỗi đăng ký (${error.code ?? "unknown"}): ${error.message}`,
+            type: "error",
+          });
+        }
         return;
       }
 
-      setStatus({
-        message: "Tạo tài khoản thành công. Bạn có thể đăng nhập.",
-        type: "success",
-      });
-    } catch (error) {
-      if (!(error instanceof Error)) {
-        throw error;
+      if (!data.session) {
+        setStatus({
+          message:
+            "Tạo tài khoản thành công. Vui lòng kiểm tra email để xác minh tài khoản trước khi đăng nhập.",
+          type: "success",
+        });
+      } else {
+        setStatus({
+          message: "Tạo tài khoản thành công. Bạn có thể sử dụng tài khoản.",
+          type: "success",
+        });
       }
+    } catch (error: unknown) {
+      console.error("Register unexpected error:", error);
 
-      setStatus({ message: error.message, type: "error" });
+      setStatus({
+        message:
+          error instanceof Error
+            ? error.message
+            : "Đã xảy ra lỗi không xác định.",
+        type: "error",
+      });
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -118,38 +173,38 @@ export default function RegisterForm() {
           <div>
             <label
               className="mb-2 block text-sm font-medium text-slate-300"
-              htmlFor="register-username"
+              htmlFor="register-email"
             >
-              Tên đăng nhập
+              Email
             </label>
             <input
-              autoComplete="username"
+              autoComplete="email"
               className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10 aria-invalid:border-rose-400"
-              id="register-username"
-              name="username"
+              id="register-email"
+              name="email"
               onChange={(event) => {
-                setUsername(event.target.value);
+                setEmail(event.target.value);
                 setErrors((currentErrors) => ({
                   ...currentErrors,
-                  username: undefined,
+                  email: undefined,
                 }));
                 setStatus(null);
               }}
-              placeholder="Nhập tên đăng nhập"
-              type="text"
-              value={username}
-              aria-invalid={Boolean(errors.username)}
+              placeholder="Nhập email"
+              type="email"
+              value={email}
+              aria-invalid={Boolean(errors.email)}
               aria-describedby={
-                errors.username ? "register-username-error" : undefined
+                errors.email ? "register-email-error" : undefined
               }
             />
-            {errors.username && (
+            {errors.email && (
               <p
                 className="mt-2 text-sm text-rose-300"
-                id="register-username-error"
+                id="register-email-error"
                 role="alert"
               >
-                {errors.username}
+                {errors.email}
               </p>
             )}
           </div>
@@ -236,10 +291,11 @@ export default function RegisterForm() {
           </div>
 
           <button
-            className="w-full rounded-xl bg-indigo-500 px-4 py-3 font-semibold text-white shadow-lg shadow-indigo-950/40 transition hover:bg-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2 focus:ring-offset-slate-900"
+            className="w-full rounded-xl bg-indigo-500 px-4 py-3 font-semibold text-white shadow-lg shadow-indigo-950/40 transition hover:bg-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={isSubmitting}
             type="submit"
           >
-            Tạo tài khoản
+            {isSubmitting ? "Đang tạo tài khoản..." : "Tạo tài khoản"}
           </button>
 
           {status && (

@@ -4,6 +4,7 @@ import {
   STUDENT_AVATAR_FOLDER,
   STUDENT_AVATAR_FORMATS,
 } from "@/lib/cloudinary";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const noStoreHeaders = { "Cache-Control": "no-store, max-age=0" };
 
@@ -22,6 +23,15 @@ export async function POST(request: Request) {
     return Response.json(
       { error: "Yêu cầu không hợp lệ." },
       { status: 403, headers: noStoreHeaders },
+    );
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) {
+    return Response.json(
+      { error: "Vui lòng đăng nhập để tải ảnh lên." },
+      { status: 401, headers: noStoreHeaders },
     );
   }
 

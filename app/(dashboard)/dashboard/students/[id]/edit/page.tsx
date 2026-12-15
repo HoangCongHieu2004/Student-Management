@@ -3,13 +3,34 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import StudentForm from "@/components/students/StudentForm";
-import { getStudentById } from "@/services/student.service";
 import Card from "@/components/ui/Card";
 import PageHeader from "@/components/ui/PageHeader";
+import {
+  useStudentData,
+  useStudentDataStatus,
+} from "@/contexts/student-data-context";
 
 export default function EditStudentPage() {
   const { id } = useParams<{ id: string }>();
-  const student = getStudentById(id);
+  const students = useStudentData();
+  const { isLoading, error } = useStudentDataStatus();
+  const student = students.find((currentStudent) => currentStudent.id === id);
+
+  if (isLoading) {
+    return (
+      <Card className="px-6 py-14 text-center" role="status">
+        <p className="text-sm text-slate-400">Đang tải hồ sơ sinh viên...</p>
+      </Card>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card className="px-6 py-14 text-center">
+        <p className="text-sm text-rose-300" role="alert">{error}</p>
+      </Card>
+    );
+  }
 
   if (!student) {
     return (
