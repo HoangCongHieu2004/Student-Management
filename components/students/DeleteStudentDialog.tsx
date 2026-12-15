@@ -91,7 +91,7 @@ export default function DeleteStudentDialog({
               <span className="font-medium text-slate-200">
                 {student.fullName}
               </span>
-              ? Thao tác này không thể hoàn tác.
+              ? Hồ sơ sẽ được chuyển vào thùng rác.
             </p>
           </div>
         </div>

@@ -3,6 +3,7 @@ import {
   configureCloudinary,
   STUDENT_AVATAR_FOLDER,
 } from "@/lib/cloudinary";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const noStoreHeaders = { "Cache-Control": "no-store, max-age=0" };
 
@@ -48,6 +49,16 @@ export async function DELETE(request: Request) {
     );
   }
 
+  const supabase = await createSupabaseServerClient();
+  const { data: userData, error: userError } =
+    await supabase.auth.getUser();
+  if (userError || !userData.user) {
+    return Response.json(
+      { error: "Vui lòng đăng nhập để xóa ảnh." },
+      { status: 401, headers: noStoreHeaders },
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -62,10 +73,44 @@ export async function DELETE(request: Request) {
     typeof body === "object" && body !== null && "publicId" in body
       ? body.publicId
       : undefined;
+  const studentId =
+    typeof body === "object" &&
+    body !== null &&
+    "studentId" in body &&
+    typeof body.studentId === "string"
+      ? body.studentId
+      : undefined;
   if (!isStudentAvatarPublicId(publicId)) {
     return Response.json(
       { error: "Mã ảnh đại diện không hợp lệ." },
       { status: 400, headers: noStoreHeaders },
+    );
+  }
+
+  if (!studentId) {
+    return Response.json(
+      { error: "Không xác định được sinh viên sở hữu ảnh." },
+      { status: 403, headers: noStoreHeaders },
+    );
+  }
+
+  const { data: student, error: studentError } = await supabase
+    .from("students")
+    .select("id,user_id")
+    .eq("id", studentId)
+    .eq("user_id", userData.user.id)
+    .maybeSingle();
+
+  if (studentError) {
+    return Response.json(
+      { error: "Không thể xác minh quyền sở hữu ảnh." },
+      { status: 500, headers: noStoreHeaders },
+    );
+  }
+  if (!student) {
+    return Response.json(
+      { error: "Bạn không có quyền xóa ảnh của sinh viên này." },
+      { status: 403, headers: noStoreHeaders },
     );
   }
 

@@ -132,7 +132,10 @@ export default function StudentForm({ student }: StudentFormProps) {
       if (pendingAvatarCleanup.kind === "uploaded") {
         await cleanupUnlinkedStudentAvatar(pendingAvatarCleanup.avatar);
       } else {
-        await deleteStudentAvatar(pendingAvatarCleanup.publicId);
+        await deleteStudentAvatar(
+          pendingAvatarCleanup.publicId,
+          student?.id,
+        );
       }
 
       const completedCleanup = pendingAvatarCleanup;
@@ -244,13 +247,13 @@ export default function StudentForm({ student }: StudentFormProps) {
       let savedStudent: Student;
       try {
         if (student) {
-          savedStudent = updateStudent(
+          savedStudent = await updateStudent(
             student.id,
             formData,
             avatarData ?? (removeCurrentAvatar ? null : undefined),
           );
         } else {
-          savedStudent = createStudent(formData, avatarData);
+          savedStudent = await createStudent(formData, avatarData);
         }
       } catch (error: unknown) {
         let message =
@@ -294,7 +297,7 @@ export default function StudentForm({ student }: StudentFormProps) {
           }
 
           try {
-            await deleteStudentAvatar(previousPublicId);
+            await deleteStudentAvatar(previousPublicId, student.id);
           } catch {
             setPendingAvatarCleanup({
               kind: "stored",

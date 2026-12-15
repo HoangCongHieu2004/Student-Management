@@ -185,7 +185,10 @@ export async function deleteUploadedStudentAvatar(
   }
 }
 
-export async function deleteStudentAvatar(publicId: string): Promise<void> {
+export async function deleteStudentAvatar(
+  publicId: string,
+  studentId?: string,
+): Promise<void> {
   if (!publicId.trim()) {
     throw new Error("Mã ảnh đại diện không hợp lệ.");
   }
@@ -193,7 +196,7 @@ export async function deleteStudentAvatar(publicId: string): Promise<void> {
   const response = await fetchWithNetworkMessage("/api/cloudinary/delete", {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ publicId }),
+    body: JSON.stringify({ publicId, ...(studentId ? { studentId } : {}) }),
   });
   const payload = await readJson(response);
 

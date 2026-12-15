@@ -3,10 +3,8 @@
 import { Suspense } from "react";
 import { usePathname } from "next/navigation";
 import Button from "@/components/ui/Button";
-import type { Session } from "@/lib/auth";
-
 interface DashboardHeaderProps {
-  currentUser: Session;
+  currentUser: { email: string };
   isMenuOpen: boolean;
   onLogout: () => void;
   onMenuToggle: () => void;
@@ -56,7 +54,7 @@ export default function DashboardHeader({
   onMenuToggle,
   logoutError,
 }: DashboardHeaderProps) {
-  const initials = currentUser.username.slice(0, 2).toUpperCase();
+  const initials = currentUser.email.slice(0, 2).toUpperCase();
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/90 backdrop-blur-xl">
@@ -95,7 +93,7 @@ export default function DashboardHeader({
             </span>
             <div className="max-w-40">
               <p className="truncate text-sm font-medium text-slate-200">
-                {currentUser.username}
+                {currentUser.email}
               </p>
               <p className="text-xs text-slate-500">Tài khoản</p>
             </div>

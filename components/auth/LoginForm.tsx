@@ -2,16 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
-import {
-  getSession,
-  loginUser,
-  saveSession,
-  type Session,
-} from "@/lib/auth";
+import { useState, type FormEvent } from "react";
+import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type FormErrors = {
-  username?: string;
+  email?: string;
   password?: string;
 };
 
@@ -22,38 +17,22 @@ type FormStatus = {
 
 export default function LoginForm() {
   const router = useRouter();
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
   const [status, setStatus] = useState<FormStatus | null>(null);
-  const [currentUser, setCurrentUser] = useState<Session | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  useEffect(() => {
-    try {
-      const session = getSession();
-      // Session restoration is a one-time read from browser storage on mount.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCurrentUser(session);
-    } catch (error) {
-      if (!(error instanceof Error)) {
-        throw error;
-      }
-
-      setStatus({
-        message: error.message,
-        type: "error",
-      });
-    }
-  }, []);
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
     const nextErrors: FormErrors = {};
-    const trimmedUsername = username.trim();
+    const trimmedEmail = email.trim().toLowerCase();
 
-    if (!trimmedUsername) {
-      nextErrors.username = "Vui lòng nhập tên đăng nhập.";
+    if (!trimmedEmail) {
+      nextErrors.email = "Vui lòng nhập email.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      nextErrors.email = "Vui lòng nhập email hợp lệ.";
     }
 
     if (!password) {
@@ -67,32 +46,66 @@ export default function LoginForm() {
     }
 
     setErrors({});
+    setStatus(null);
+    setIsSubmitting(true);
 
     try {
-      const user = loginUser(trimmedUsername, password);
-      if (!user) {
+      const supabase = createSupabaseBrowserClient();
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: trimmedEmail,
+        password,
+      });
+
+      if (error) {
+        if (
+          error.code === "invalid_credentials" ||
+          error.message.toLowerCase().includes("invalid login")
+        ) {
+          setStatus({
+            message: "Email hoặc mật khẩu không chính xác.",
+            type: "error",
+          });
+        } else if (error.code === "email_not_confirmed") {
+          setStatus({
+            message:
+              "Tài khoản chưa được xác minh email. Vui lòng kiểm tra hộp thư.",
+            type: "error",
+          });
+        } else if (
+          error.message.toLowerCase().includes("network") ||
+          error.message.toLowerCase().includes("fetch")
+        ) {
+          setStatus({
+            message: "Không thể kết nối Supabase. Vui lòng thử lại.",
+            type: "error",
+          });
+        } else {
+          setStatus({
+            message: "Không thể đăng nhập. Vui lòng thử lại.",
+            type: "error",
+          });
+        }
+        return;
+      }
+
+      if (!data.user) {
         setStatus({
-          message: "Tên đăng nhập hoặc mật khẩu không chính xác.",
+          message: "Không thể xác minh tài khoản.",
           type: "error",
         });
         return;
       }
 
-      saveSession(user);
-      setCurrentUser({ username: user.username });
       setPassword("");
-      setUsername("");
-      setStatus({
-        message: "Đăng nhập thành công.",
-        type: "success",
-      });
+      router.refresh();
       router.replace("/dashboard/students");
-    } catch (error) {
-      if (!(error instanceof Error)) {
-        throw error;
-      }
-
-      setStatus({ message: error.message, type: "error" });
+    } catch {
+      setStatus({
+        message: "Không thể kết nối Supabase. Vui lòng thử lại.",
+        type: "error",
+      });
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
@@ -133,46 +146,40 @@ export default function LoginForm() {
           </p>
         </div>
 
-        {currentUser && (
-          <p className="mb-5 rounded-xl border border-indigo-400/20 bg-indigo-400/10 px-4 py-3 text-sm text-indigo-200">
-            Đang đăng nhập với tài khoản {currentUser.username}.
-          </p>
-        )}
-
         <form className="space-y-5" noValidate onSubmit={handleSubmit}>
           <div>
             <label
               className="mb-2 block text-sm font-medium text-slate-300"
-              htmlFor="username"
+              htmlFor="email"
             >
-              Tên đăng nhập
+              Email
             </label>
             <input
-              autoComplete="username"
+              autoComplete="email"
               className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10 aria-invalid:border-rose-400"
-              id="username"
-              name="username"
+              id="email"
+              name="email"
               onChange={(event) => {
-                setUsername(event.target.value);
+                setEmail(event.target.value);
                 setErrors((currentErrors) => ({
                   ...currentErrors,
-                  username: undefined,
+                  email: undefined,
                 }));
                 setStatus(null);
               }}
-              placeholder="Nhập tên đăng nhập"
-              type="text"
-              value={username}
-              aria-invalid={Boolean(errors.username)}
-              aria-describedby={errors.username ? "username-error" : undefined}
+              placeholder="Nhập email"
+              type="email"
+              value={email}
+              aria-invalid={Boolean(errors.email)}
+              aria-describedby={errors.email ? "email-error" : undefined}
             />
-            {errors.username && (
+            {errors.email && (
               <p
                 className="mt-2 text-sm text-rose-300"
-                id="username-error"
+                id="email-error"
                 role="alert"
               >
-                {errors.username}
+                {errors.email}
               </p>
             )}
           </div>
@@ -215,10 +222,11 @@ export default function LoginForm() {
           </div>
 
           <button
-            className="w-full rounded-xl bg-indigo-500 px-4 py-3 font-semibold text-white shadow-lg shadow-indigo-950/40 transition hover:bg-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2 focus:ring-offset-slate-900"
+            className="w-full rounded-xl bg-indigo-500 px-4 py-3 font-semibold text-white shadow-lg shadow-indigo-950/40 transition hover:bg-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
+            disabled={isSubmitting}
             type="submit"
           >
-            Đăng nhập
+            {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
           </button>
           {status && (
             <p
