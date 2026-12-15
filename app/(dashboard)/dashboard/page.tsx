@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -12,17 +13,17 @@ const statusDetails: Record<
 > = {
   studying: {
     label: "Đang học",
-    tone: "border-emerald-400/20 bg-emerald-400/10 text-emerald-300",
+    tone: "border-emerald-200 bg-emerald-50 text-emerald-700",
     icon: "book",
   },
   graduated: {
     label: "Đã tốt nghiệp",
-    tone: "border-indigo-400/20 bg-indigo-400/10 text-indigo-300",
+    tone: "border-indigo-200 bg-indigo-50 text-indigo-700",
     icon: "cap",
   },
   suspended: {
     label: "Tạm ngưng",
-    tone: "border-amber-400/20 bg-amber-400/10 text-amber-300",
+    tone: "border-amber-200 bg-amber-50 text-amber-700",
     icon: "pause",
   },
 };
@@ -59,11 +60,12 @@ function StatisticIcon({ name }: { name: StatisticIconName }) {
 
 export default function DashboardPage() {
   const students = useStudentData();
+
   const statistics = [
     {
       label: "Tổng số sinh viên",
       value: students.length,
-      tone: "border-indigo-400/20 bg-indigo-400/10 text-indigo-300",
+      tone: "border-indigo-200 bg-indigo-50 text-indigo-700",
       icon: "students" as const,
     },
     ...(["studying", "graduated", "suspended"] as const).map((status) => ({
@@ -83,7 +85,7 @@ export default function DashboardPage() {
         actions={
           <Link
             href="/dashboard/students/new"
-            className="inline-flex min-h-10 items-center rounded-xl border border-slate-700 bg-slate-900 px-4 text-sm font-medium text-slate-200 transition-colors hover:border-slate-600 hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-400"
+            className="inline-flex min-h-10 items-center rounded-xl border border-indigo-600 bg-indigo-600 px-4 text-sm font-medium text-white shadow-sm transition-colors hover:border-indigo-700 hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
           >
             + Thêm sinh viên
           </Link>
@@ -97,9 +99,10 @@ export default function DashboardPage() {
         {statistics.map((statistic) => (
           <Card className="p-5 sm:p-6" key={statistic.label}>
             <div className="flex items-start justify-between gap-3">
-              <p className="text-sm font-medium text-slate-400">
+              <p className="text-sm font-medium text-slate-500">
                 {statistic.label}
               </p>
+
               <span
                 aria-hidden="true"
                 className={`grid h-9 min-w-9 place-items-center rounded-xl border px-2 text-xs font-semibold ${statistic.tone}`}
@@ -107,9 +110,11 @@ export default function DashboardPage() {
                 <StatisticIcon name={statistic.icon} />
               </span>
             </div>
-            <p className="mt-6 text-3xl font-semibold tracking-tight text-slate-100">
+
+            <p className="mt-6 text-3xl font-semibold tracking-tight text-slate-900">
               {statistic.value}
             </p>
+
             <p className="mt-1 text-xs text-slate-500">
               Dữ liệu hiện có trong hệ thống
             </p>
@@ -120,41 +125,48 @@ export default function DashboardPage() {
       <section className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Card className="flex flex-col justify-between gap-7 p-6 sm:p-8">
           <div className="max-w-xl">
-            <p className="text-sm font-medium text-indigo-300">
+            <p className="text-sm font-medium text-indigo-600">
               Không gian làm việc
             </p>
-            <h2 className="mt-3 text-xl font-semibold tracking-tight text-slate-100 sm:text-2xl">
+
+            <h2 className="mt-3 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
               Hồ sơ sinh viên, ở cùng một nơi.
             </h2>
-            <p className="mt-3 text-sm leading-6 text-slate-400">
+
+            <p className="mt-3 text-sm leading-6 text-slate-500">
               Tra cứu thông tin và quản lý hồ sơ sinh viên trong một giao diện
               tập trung.
             </p>
           </div>
+
           <Link
             href="/dashboard/students"
-            className="inline-flex min-h-10 w-fit items-center gap-2 rounded-xl border border-indigo-400/25 bg-indigo-500 px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-indigo-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300"
+            className="inline-flex min-h-10 w-fit items-center gap-2 rounded-xl border border-indigo-600 bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-colors hover:border-indigo-700 hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
           >
             Quản lý sinh viên <span aria-hidden="true">&rarr;</span>
           </Link>
         </Card>
 
         <Card className="p-6 sm:p-8">
-          <h2 className="text-base font-semibold text-slate-100">
+          <h2 className="text-base font-semibold text-slate-900">
             Thao tác nhanh
           </h2>
+
           <div className="mt-5 grid gap-3">
             <Link
               href="/dashboard/students"
-              className="flex min-h-12 items-center justify-between rounded-xl border border-slate-800 bg-slate-950/50 px-4 text-sm font-medium text-slate-300 transition-colors hover:border-slate-700 hover:bg-slate-800/70 hover:text-white"
+              className="flex min-h-12 items-center justify-between rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
             >
-              Xem danh sách sinh viên <span aria-hidden="true">→</span>
+              Xem danh sách sinh viên
+              <span aria-hidden="true">→</span>
             </Link>
+
             <Link
               href="/dashboard/students/new"
-              className="flex min-h-12 items-center justify-between rounded-xl border border-slate-800 bg-slate-950/50 px-4 text-sm font-medium text-slate-300 transition-colors hover:border-slate-700 hover:bg-slate-800/70 hover:text-white"
+              className="flex min-h-12 items-center justify-between rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
             >
-              Tạo hồ sơ sinh viên <span aria-hidden="true">→</span>
+              Tạo hồ sơ sinh viên
+              <span aria-hidden="true">→</span>
             </Link>
           </div>
         </Card>

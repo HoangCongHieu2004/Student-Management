@@ -1,3 +1,4 @@
+
 import type { SelectHTMLAttributes } from "react";
 
 interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement> {
@@ -11,8 +12,8 @@ export default function Select({
 }: SelectProps) {
   return (
     <select
-      className={`min-h-11 w-full cursor-pointer rounded-xl border bg-slate-950/70 px-4 text-sm text-slate-100 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10 disabled:cursor-not-allowed disabled:opacity-60 ${
-        hasError ? "border-rose-400" : "border-slate-700"
+      className={`min-h-11 w-full cursor-pointer rounded-xl border bg-white px-4 text-sm text-slate-800 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 disabled:cursor-not-allowed disabled:opacity-60 ${
+        hasError ? "border-rose-500" : "border-slate-300"
       } ${className}`}
       {...props}
     />
