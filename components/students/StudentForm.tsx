@@ -7,12 +7,17 @@ import {
   useRef,
   useState,
   type ChangeEvent,
-  type FormEvent,
 } from "react";
+import { yupResolver } from "@hookform/resolvers/yup";
+import { useForm, useWatch } from "react-hook-form";
 import StudentAvatar from "@/components/students/StudentAvatar";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { useToast } from "@/contexts/toast-context";
+import {
+  studentSchema,
+  type StudentFormValues,
+} from "@/schemas/student.schema";
 import {
   cleanupUnlinkedStudentAvatar,
   deleteStudentAvatar,
@@ -22,14 +27,10 @@ import {
 } from "@/services/cloudinary.service";
 import { createStudent, updateStudent } from "@/services/student.service";
 import type {
-  CreateStudentInput,
-  Gender,
   Student,
   StudentAvatarData,
-  StudentStatus,
 } from "@/types/student";
 
-type FormErrors = Partial<Record<keyof CreateStudentInput, string>>;
 type PendingAvatarCleanup =
   | { kind: "uploaded"; avatar: UploadedStudentAvatar }
   | { kind: "stored"; publicId: string };
@@ -41,21 +42,32 @@ interface StudentFormProps {
 export default function StudentForm({ student }: StudentFormProps) {
   const router = useRouter();
   const showToast = useToast();
+  const {
+    register,
+    handleSubmit: handleFormSubmit,
+    control,
+    formState: { errors },
+  } = useForm<StudentFormValues>({
+    resolver: yupResolver(studentSchema),
+    defaultValues: {
+      studentCode: student?.studentCode ?? "",
+      fullName: student?.fullName ?? "",
+      email: student?.email ?? "",
+      phone: student?.phone ?? "",
+      dateOfBirth: student?.dateOfBirth ?? "",
+      gender: student?.gender ?? "Nam",
+      address: student?.address ?? "",
+      status: student?.status ?? "studying",
+    },
+  });
+  const watchedFullName = useWatch({
+    control,
+    name: "fullName",
+  });
   const [currentAvatar, setCurrentAvatar] = useState<StudentAvatarData>(() => ({
     avatarUrl: student?.avatarUrl ?? null,
     avatarPublicId: student?.avatarPublicId ?? null,
   }));
-  const [formData, setFormData] = useState<CreateStudentInput>(() => ({
-    studentCode: student?.studentCode ?? "",
-    fullName: student?.fullName ?? "",
-    email: student?.email ?? "",
-    phone: student?.phone ?? "",
-    dateOfBirth: student?.dateOfBirth ?? "",
-    gender: student?.gender ?? "Nam",
-    address: student?.address ?? "",
-    status: student?.status ?? "studying",
-  }));
-  const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [avatarError, setAvatarError] = useState<string | null>(null);
   const [selectedAvatarFile, setSelectedAvatarFile] = useState<File | null>(
@@ -160,68 +172,11 @@ export default function StudentForm({ student }: StudentFormProps) {
     }
   }
 
-  function validateForm(): FormErrors {
-    const newErrors: FormErrors = {};
-
-    if (!formData.studentCode.trim()) {
-      newErrors.studentCode = "Vui lòng nhập mã sinh viên.";
-    }
-
-    if (!formData.fullName.trim()) {
-      newErrors.fullName = "Vui lòng nhập họ và tên.";
-    }
-
-    const email = formData.email.trim();
-    if (!email) {
-      newErrors.email = "Vui lòng nhập email.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      newErrors.email = "Vui lòng nhập email hợp lệ.";
-    }
-
-    const phone = formData.phone.trim();
-    if (!phone) {
-      newErrors.phone = "Vui lòng nhập số điện thoại.";
-    } else if (!/^0\d{9}$/.test(phone)) {
-      newErrors.phone =
-        "Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0.";
-    }
-
-    if (!formData.dateOfBirth.trim()) {
-      newErrors.dateOfBirth = "Vui lòng nhập ngày sinh.";
-    }
-
-    if (!(["Nam", "Nữ", "Khác"] as const).includes(formData.gender)) {
-      newErrors.gender = "Vui lòng chọn giới tính hợp lệ.";
-    }
-
-    if (!formData.address.trim()) {
-      newErrors.address = "Vui lòng nhập địa chỉ.";
-    }
-
-    if (
-      !(["studying", "graduated", "suspended"] as const).includes(
-        formData.status,
-      )
-    ) {
-      newErrors.status = "Vui lòng chọn trạng thái hợp lệ.";
-    }
-
-    return newErrors;
-  }
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function handleSubmit(values: StudentFormValues): Promise<void> {
     if (submitLockRef.current || pendingAvatarCleanup) {
       return;
     }
     setSubmitError(null);
-
-    const validationErrors = validateForm();
-    setErrors(validationErrors);
-
-    if (Object.keys(validationErrors).length > 0) {
-      return;
-    }
 
     submitLockRef.current = true;
     setIsSubmitting(true);
@@ -249,11 +204,11 @@ export default function StudentForm({ student }: StudentFormProps) {
         if (student) {
           savedStudent = await updateStudent(
             student.id,
-            formData,
+            values,
             avatarData ?? (removeCurrentAvatar ? null : undefined),
           );
         } else {
-          savedStudent = await createStudent(formData, avatarData);
+          savedStudent = await createStudent(values, avatarData);
         }
       } catch (error: unknown) {
         let message =
@@ -345,7 +300,7 @@ export default function StudentForm({ student }: StudentFormProps) {
     <form
       className="max-w-4xl space-y-5"
       noValidate
-      onSubmit={handleSubmit}
+      onSubmit={handleFormSubmit(handleSubmit)}
     >
       <fieldset
         className="space-y-5"
@@ -362,7 +317,7 @@ export default function StudentForm({ student }: StudentFormProps) {
           </div>
           <div className="flex flex-wrap items-center gap-4">
             <StudentAvatar
-              fullName={formData.fullName}
+              fullName={watchedFullName ?? ""}
               avatarUrl={
                 previewUrl ??
                 (removeCurrentAvatar ? null : currentAvatar.avatarUrl)
@@ -439,17 +394,11 @@ export default function StudentForm({ student }: StudentFormProps) {
           Mã sinh viên <span className="text-rose-300">*</span>
         </label>
         <input
+          {...register("studentCode")}
           autoComplete="off"
           className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
           disabled={isSubmitting}
           id="student-code"
-          name="studentCode"
-          onChange={(event) =>
-            setFormData((prev) => ({
-              ...prev,
-              studentCode: event.target.value,
-            }))
-          }
           placeholder="Nhập mã sinh viên"
           required
           aria-required="true"
@@ -457,7 +406,6 @@ export default function StudentForm({ student }: StudentFormProps) {
           aria-describedby={
             errors.studentCode ? "student-code-error" : undefined
           }
-          value={formData.studentCode}
         />
         {errors.studentCode && (
           <p
@@ -465,7 +413,7 @@ export default function StudentForm({ student }: StudentFormProps) {
             id="student-code-error"
             role="alert"
           >
-            {errors.studentCode}
+            {errors.studentCode.message}
           </p>
         )}
       </div>
@@ -478,17 +426,11 @@ export default function StudentForm({ student }: StudentFormProps) {
           Họ và tên <span className="text-rose-300">*</span>
         </label>
         <input
+          {...register("fullName")}
           autoComplete="name"
           className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
           disabled={isSubmitting}
           id="student-full-name"
-          name="fullName"
-          onChange={(event) =>
-            setFormData((prev) => ({
-              ...prev,
-              fullName: event.target.value,
-            }))
-          }
           placeholder="Nhập họ và tên"
           required
           aria-required="true"
@@ -496,7 +438,6 @@ export default function StudentForm({ student }: StudentFormProps) {
           aria-describedby={
             errors.fullName ? "student-full-name-error" : undefined
           }
-          value={formData.fullName}
         />
         {errors.fullName && (
           <p
@@ -504,7 +445,7 @@ export default function StudentForm({ student }: StudentFormProps) {
             id="student-full-name-error"
             role="alert"
           >
-            {errors.fullName}
+            {errors.fullName.message}
           </p>
         )}
       </div>
@@ -517,24 +458,17 @@ export default function StudentForm({ student }: StudentFormProps) {
           Email <span className="text-rose-300">*</span>
         </label>
         <input
+          {...register("email")}
           autoComplete="email"
           className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
           disabled={isSubmitting}
           id="student-email"
-          name="email"
-          onChange={(event) =>
-            setFormData((prev) => ({
-              ...prev,
-              email: event.target.value,
-            }))
-          }
           placeholder="Nhập email"
           type="email"
           required
           aria-required="true"
           aria-invalid={Boolean(errors.email)}
           aria-describedby={errors.email ? "student-email-error" : undefined}
-          value={formData.email}
         />
         {errors.email && (
           <p
@@ -542,7 +476,7 @@ export default function StudentForm({ student }: StudentFormProps) {
             id="student-email-error"
             role="alert"
           >
-            {errors.email}
+            {errors.email.message}
           </p>
         )}
       </div>
@@ -555,24 +489,17 @@ export default function StudentForm({ student }: StudentFormProps) {
           Số điện thoại <span className="text-rose-300">*</span>
         </label>
         <input
+          {...register("phone")}
           autoComplete="tel"
           className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
           disabled={isSubmitting}
           id="student-phone"
-          name="phone"
-          onChange={(event) =>
-            setFormData((prev) => ({
-              ...prev,
-              phone: event.target.value,
-            }))
-          }
           placeholder="Nhập số điện thoại"
           type="tel"
           required
           aria-required="true"
           aria-invalid={Boolean(errors.phone)}
           aria-describedby={errors.phone ? "student-phone-error" : undefined}
-          value={formData.phone}
         />
         {errors.phone && (
           <p
@@ -580,7 +507,7 @@ export default function StudentForm({ student }: StudentFormProps) {
             id="student-phone-error"
             role="alert"
           >
-            {errors.phone}
+            {errors.phone.message}
           </p>
         )}
       </div>
@@ -593,16 +520,10 @@ export default function StudentForm({ student }: StudentFormProps) {
           Ngày sinh <span className="text-rose-300">*</span>
         </label>
         <input
+          {...register("dateOfBirth")}
           className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
           disabled={isSubmitting}
           id="student-date-of-birth"
-          name="dateOfBirth"
-          onChange={(event) =>
-            setFormData((prev) => ({
-              ...prev,
-              dateOfBirth: event.target.value,
-            }))
-          }
           type="date"
           required
           aria-required="true"
@@ -610,7 +531,6 @@ export default function StudentForm({ student }: StudentFormProps) {
           aria-describedby={
             errors.dateOfBirth ? "student-date-of-birth-error" : undefined
           }
-          value={formData.dateOfBirth}
         />
         {errors.dateOfBirth && (
           <p
@@ -618,7 +538,7 @@ export default function StudentForm({ student }: StudentFormProps) {
             id="student-date-of-birth-error"
             role="alert"
           >
-            {errors.dateOfBirth}
+            {errors.dateOfBirth.message}
           </p>
         )}
       </div>
@@ -631,19 +551,12 @@ export default function StudentForm({ student }: StudentFormProps) {
           Giới tính <span className="text-rose-300">*</span>
         </label>
         <select
+          {...register("gender")}
           className="w-full cursor-pointer rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
           disabled={isSubmitting}
           id="student-gender"
-          name="gender"
           required
           aria-required="true"
-          onChange={(event) =>
-            setFormData((prev) => ({
-              ...prev,
-              gender: event.target.value as Gender,
-            }))
-          }
-          value={formData.gender}
           aria-invalid={Boolean(errors.gender)}
           aria-describedby={errors.gender ? "student-gender-error" : undefined}
         >
@@ -657,7 +570,7 @@ export default function StudentForm({ student }: StudentFormProps) {
             id="student-gender-error"
             role="alert"
           >
-            {errors.gender}
+            {errors.gender.message}
           </p>
         )}
       </div>
@@ -670,24 +583,17 @@ export default function StudentForm({ student }: StudentFormProps) {
           Địa chỉ <span className="text-rose-300">*</span>
         </label>
         <input
+          {...register("address")}
           autoComplete="street-address"
           className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
           disabled={isSubmitting}
           id="student-address"
-          name="address"
-          onChange={(event) =>
-            setFormData((prev) => ({
-              ...prev,
-              address: event.target.value,
-            }))
-          }
           placeholder="Nhập địa chỉ"
           type="text"
           required
           aria-required="true"
           aria-invalid={Boolean(errors.address)}
           aria-describedby={errors.address ? "student-address-error" : undefined}
-          value={formData.address}
         />
         {errors.address && (
           <p
@@ -695,7 +601,7 @@ export default function StudentForm({ student }: StudentFormProps) {
             id="student-address-error"
             role="alert"
           >
-            {errors.address}
+            {errors.address.message}
           </p>
         )}
       </div>
@@ -708,19 +614,12 @@ export default function StudentForm({ student }: StudentFormProps) {
           Trạng thái <span className="text-rose-300">*</span>
         </label>
         <select
+          {...register("status")}
           className="w-full cursor-pointer rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10"
           disabled={isSubmitting}
           id="student-status"
-          name="status"
           required
           aria-required="true"
-          onChange={(event) =>
-            setFormData((prev) => ({
-              ...prev,
-              status: event.target.value as StudentStatus,
-            }))
-          }
-          value={formData.status}
           aria-invalid={Boolean(errors.status)}
           aria-describedby={errors.status ? "student-status-error" : undefined}
         >
@@ -734,7 +633,7 @@ export default function StudentForm({ student }: StudentFormProps) {
             id="student-status-error"
             role="alert"
           >
-            {errors.status}
+            {errors.status.message}
           </p>
         )}
       </div>
