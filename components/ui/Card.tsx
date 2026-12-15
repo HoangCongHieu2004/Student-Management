@@ -1,3 +1,4 @@
+
 import type { HTMLAttributes } from "react";
 
 interface CardProps extends HTMLAttributes<HTMLElement> {
@@ -11,7 +12,7 @@ export default function Card({
 }: CardProps) {
   return (
     <Element
-      className={`rounded-2xl border border-slate-800 bg-slate-900/70 shadow-lg shadow-black/10 ${className}`}
+      className={`rounded-2xl border border-slate-200 bg-white shadow-sm shadow-slate-200/50 ${className}`}
       {...props}
     />
   );

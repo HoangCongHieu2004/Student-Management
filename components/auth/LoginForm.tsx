@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -17,82 +18,57 @@ type FormStatus = {
 
 export default function LoginForm() {
   const router = useRouter();
+  const supabase = createSupabaseBrowserClient();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<FormErrors>({});
   const [status, setStatus] = useState<FormStatus | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function validateForm(): boolean {
+    const newErrors: FormErrors = {};
 
-    const nextErrors: FormErrors = {};
-    const trimmedEmail = email.trim().toLowerCase();
-
-    if (!trimmedEmail) {
-      nextErrors.email = "Vui lòng nhập email.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      nextErrors.email = "Vui lòng nhập email hợp lệ.";
+    if (!email.trim()) {
+      newErrors.email = "Vui lòng nhập email";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      newErrors.email = "Email không hợp lệ";
     }
 
     if (!password) {
-      nextErrors.password = "Vui lòng nhập mật khẩu.";
+      newErrors.password = "Vui lòng nhập mật khẩu";
     }
 
-    setStatus(null);
-    if (Object.keys(nextErrors).length > 0) {
-      setErrors(nextErrors);
-      return;
-    }
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  }
 
-    setErrors({});
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     setStatus(null);
+
+    if (!validateForm()) return;
+
     setIsSubmitting(true);
 
     try {
-      const supabase = createSupabaseBrowserClient();
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: trimmedEmail,
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
         password,
       });
 
       if (error) {
-        if (
-          error.code === "invalid_credentials" ||
-          error.message.toLowerCase().includes("invalid login")
-        ) {
-          setStatus({
-            message: "Email hoặc mật khẩu không chính xác.",
-            type: "error",
-          });
-        } else if (error.code === "email_not_confirmed") {
-          setStatus({
-            message:
-              "Tài khoản chưa được xác minh email. Vui lòng kiểm tra hộp thư.",
-            type: "error",
-          });
-        } else if (
-          error.message.toLowerCase().includes("network") ||
-          error.message.toLowerCase().includes("fetch")
-        ) {
-          setStatus({
-            message: "Không thể kết nối Supabase. Vui lòng thử lại.",
-            type: "error",
-          });
-        } else {
-          setStatus({
-            message: "Không thể đăng nhập. Vui lòng thử lại.",
-            type: "error",
-          });
-        }
-        return;
-      }
+        setPassword("");
+        setErrors({});
 
-      if (!data.user) {
         setStatus({
-          message: "Không thể xác minh tài khoản.",
           type: "error",
+          message:
+            error.message === "Invalid login credentials"
+              ? "Email hoặc mật khẩu không chính xác."
+              : error.message,
         });
+
         return;
       }
 
@@ -100,85 +76,74 @@ export default function LoginForm() {
       router.refresh();
       router.replace("/dashboard/students");
     } catch {
+      setPassword("");
+
       setStatus({
-        message: "Không thể kết nối Supabase. Vui lòng thử lại.",
         type: "error",
+        message: "Đã xảy ra lỗi khi đăng nhập. Vui lòng thử lại.",
       });
     } finally {
       setIsSubmitting(false);
     }
   }
 
+  const inputClassName =
+    "w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 aria-[invalid=true]:border-rose-500";
+
   return (
-    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-950 px-4 py-12 text-slate-100">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-      >
-        <div className="absolute -left-32 -top-40 h-96 w-96 rounded-full bg-indigo-500/10 blur-3xl" />
-        <div className="absolute -bottom-40 -right-32 h-96 w-96 rounded-full bg-cyan-500/10 blur-3xl" />
-      </div>
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-50 px-4 py-10 text-slate-800">
+      <div className="pointer-events-none absolute -left-32 -top-32 h-80 w-80 rounded-full bg-indigo-200/40 blur-3xl" />
 
-      <section className="relative w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900/80 p-8 shadow-2xl shadow-black/30 backdrop-blur-xl sm:p-10">
-        <div className="mb-9 flex items-center gap-3">
-          <span className="grid h-11 w-11 place-items-center rounded-xl border border-indigo-400/20 bg-indigo-400/10 text-sm font-bold text-indigo-300">
+      <div className="pointer-events-none absolute -bottom-32 -right-32 h-80 w-80 rounded-full bg-cyan-200/40 blur-3xl" />
+
+      <section className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white p-8 shadow-xl shadow-slate-200/60 sm:p-10">
+        <div className="mb-8 text-center">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-indigo-100 bg-indigo-50 text-xl font-bold text-indigo-700">
             SM
-          </span>
-          <div>
-            <p className="text-sm font-semibold tracking-wide text-white">
-              Student Management
-            </p>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Hệ thống quản lý sinh viên
-            </p>
           </div>
-        </div>
 
-        <div className="mb-8">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-indigo-300">
-            Chào mừng trở lại
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">
+            Student Management System
           </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-white">
+
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
             Đăng nhập
           </h1>
-          <p className="mt-2 text-sm leading-6 text-slate-400">
-            Nhập thông tin tài khoản để tiếp tục.
+
+          <p className="mt-2 text-sm leading-6 text-slate-500">
+            Chào mừng bạn quay trở lại. Vui lòng đăng nhập để tiếp tục.
           </p>
         </div>
 
-        <form className="space-y-5" noValidate onSubmit={handleSubmit}>
+        <form
+          onSubmit={handleSubmit}
+          autoComplete="off"
+          className="space-y-5"
+        >
           <div>
             <label
-              className="mb-2 block text-sm font-medium text-slate-300"
               htmlFor="email"
+              className="mb-2 block text-sm font-medium text-slate-700"
             >
               Email
             </label>
+
             <input
-              autoComplete="email"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10 aria-invalid:border-rose-400"
               id="email"
-              name="email"
+              type="email"
+              autoComplete="off"
+              placeholder="example@email.com"
+              value={email}
               onChange={(event) => {
                 setEmail(event.target.value);
-                setErrors((currentErrors) => ({
-                  ...currentErrors,
-                  email: undefined,
-                }));
-                setStatus(null);
+                setErrors((prev) => ({ ...prev, email: undefined }));
               }}
-              placeholder="Nhập email"
-              type="email"
-              value={email}
               aria-invalid={Boolean(errors.email)}
-              aria-describedby={errors.email ? "email-error" : undefined}
+              className={inputClassName}
             />
+
             {errors.email && (
-              <p
-                className="mt-2 text-sm text-rose-300"
-                id="email-error"
-                role="alert"
-              >
+              <p className="mt-2 text-xs text-rose-600">
                 {errors.email}
               </p>
             )}
@@ -186,70 +151,70 @@ export default function LoginForm() {
 
           <div>
             <label
-              className="mb-2 block text-sm font-medium text-slate-300"
               htmlFor="password"
+              className="mb-2 block text-sm font-medium text-slate-700"
             >
               Mật khẩu
             </label>
+
             <input
-              autoComplete="current-password"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-4 py-3 text-slate-100 outline-none transition placeholder:text-slate-500 focus:border-indigo-400 focus:ring-4 focus:ring-indigo-400/10 aria-invalid:border-rose-400"
               id="password"
-              name="password"
+              type="password"
+              autoComplete="new-password"
+              placeholder="Nhập mật khẩu"
+              value={password}
               onChange={(event) => {
                 setPassword(event.target.value);
-                setErrors((currentErrors) => ({
-                  ...currentErrors,
-                  password: undefined,
-                }));
-                setStatus(null);
+                setErrors((prev) => ({ ...prev, password: undefined }));
               }}
-              placeholder="Nhập mật khẩu"
-              type="password"
-              value={password}
               aria-invalid={Boolean(errors.password)}
-              aria-describedby={errors.password ? "password-error" : undefined}
+              className={inputClassName}
             />
+
             {errors.password && (
-              <p
-                className="mt-2 text-sm text-rose-300"
-                id="password-error"
-                role="alert"
-              >
+              <p className="mt-2 text-xs text-rose-600">
                 {errors.password}
               </p>
             )}
           </div>
 
-          <button
-            className="w-full rounded-xl bg-indigo-500 px-4 py-3 font-semibold text-white shadow-lg shadow-indigo-950/40 transition hover:bg-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-300 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={isSubmitting}
-            type="submit"
-          >
-            {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
-          </button>
           {status && (
-            <p
-              className={`rounded-xl border px-4 py-3 text-center text-sm ${
+            <div
+              role="alert"
+              className={`rounded-xl border p-3 text-sm ${
                 status.type === "success"
-                  ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
-                  : "border-rose-500/20 bg-rose-500/10 text-rose-300"
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                  : "border-rose-200 bg-rose-50 text-rose-700"
               }`}
-              role={status.type === "success" ? "status" : "alert"}
             >
               {status.message}
-            </p>
+            </div>
           )}
-        </form>
-        <p className="mt-7 border-t border-slate-800 pt-6 text-center text-sm text-slate-400">
-          Chưa có tài khoản?{" "}
-          <Link
-            href="/register"
-            className="font-semibold text-indigo-300 transition hover:text-indigo-200"
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-600 bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:border-indigo-700 hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-500/20 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Đăng ký ngay
-          </Link>
-        </p>
+            {isSubmitting && (
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-r-transparent" />
+            )}
+
+            {isSubmitting ? "Đang đăng nhập..." : "Đăng nhập"}
+          </button>
+        </form>
+
+        <div className="mt-7 border-t border-slate-200 pt-6 text-center">
+          <p className="text-sm text-slate-500">
+            Chưa có tài khoản?{" "}
+            <Link
+              href="/register"
+              className="font-semibold text-indigo-600 transition hover:text-indigo-700"
+            >
+              Đăng ký ngay
+            </Link>
+          </p>
+        </div>
       </section>
     </main>
   );

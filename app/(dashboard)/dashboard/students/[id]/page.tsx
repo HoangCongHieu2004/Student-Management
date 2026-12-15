@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -22,7 +23,9 @@ export default function StudentDetailPage() {
   const showToast = useToast();
   const students = useStudentData();
   const { isLoading, error } = useStudentDataStatus();
+
   const student = students.find((currentStudent) => currentStudent.id === id);
+
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   async function handleDeleteStudent(studentId: string): Promise<void> {
@@ -38,7 +41,9 @@ export default function StudentDetailPage() {
   if (isLoading) {
     return (
       <Card className="px-6 py-14 text-center" role="status">
-        <p className="text-sm text-slate-400">Đang tải hồ sơ sinh viên...</p>
+        <p className="text-sm text-slate-500">
+          Đang tải hồ sơ sinh viên...
+        </p>
       </Card>
     );
   }
@@ -46,7 +51,9 @@ export default function StudentDetailPage() {
   if (error) {
     return (
       <Card className="px-6 py-14 text-center">
-        <p className="text-sm text-rose-300" role="alert">{error}</p>
+        <p className="text-sm text-rose-600" role="alert">
+          {error}
+        </p>
       </Card>
     );
   }
@@ -54,15 +61,17 @@ export default function StudentDetailPage() {
   if (!student) {
     return (
       <Card className="px-6 py-14 text-center">
-        <p className="text-lg font-semibold text-slate-100">
+        <p className="text-lg font-semibold text-slate-900">
           Không tìm thấy sinh viên
         </p>
-        <p className="mt-2 text-sm text-slate-400">
+
+        <p className="mt-2 text-sm text-slate-500">
           Hồ sơ có thể đã bị xóa hoặc không còn khả dụng.
         </p>
+
         <Link
           href="/dashboard/students"
-          className="mt-6 inline-flex min-h-10 items-center rounded-xl border border-slate-700 bg-slate-800 px-4 text-sm font-medium text-slate-200 transition hover:bg-slate-700"
+          className="mt-6 inline-flex min-h-10 items-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
         >
           Quay lại danh sách
         </Link>
@@ -76,11 +85,12 @@ export default function StudentDetailPage() {
         actions={
           <>
             <Link
-              className="inline-flex min-h-10 items-center rounded-xl border border-indigo-400/25 bg-indigo-500 px-4 text-sm font-medium text-white transition-colors hover:bg-indigo-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-300"
+              className="inline-flex min-h-10 items-center rounded-xl border border-indigo-600 bg-indigo-600 px-4 text-sm font-medium text-white transition-colors hover:border-indigo-700 hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500"
               href={`/dashboard/students/${student.id}/edit`}
             >
               Chỉnh sửa
             </Link>
+
             <Button
               onClick={() => setIsDeleteDialogOpen(true)}
               variant="danger"
@@ -95,96 +105,127 @@ export default function StudentDetailPage() {
       />
 
       <Card className="overflow-hidden">
-        <div className="flex flex-col gap-5 border-b border-slate-800 p-5 sm:flex-row sm:items-center sm:p-7">
+        {/* Student overview */}
+        <div className="flex flex-col gap-5 border-b border-slate-200 p-5 sm:flex-row sm:items-center sm:p-7">
           <StudentAvatar
             fullName={student.fullName}
             avatarUrl={student.avatarUrl}
             variant="detail"
           />
+
           <div className="min-w-0">
             <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
               Mã sinh viên
             </p>
-            <p className="mt-1 font-mono text-sm text-slate-300">
+
+            <p className="mt-1 font-mono text-sm text-slate-600">
               {student.studentCode}
             </p>
-            <h2 className="mt-2 text-xl font-semibold text-slate-100">
+
+            <h2 className="mt-2 text-xl font-semibold text-slate-900">
               {student.fullName}
             </h2>
+
             <div className="mt-3">
               <StudentStatusBadge status={student.status} />
             </div>
           </div>
         </div>
 
+        {/* Student information */}
         <div className="grid gap-5 p-5 sm:p-7 lg:grid-cols-2">
+          {/* Basic information */}
           <section aria-labelledby="student-basic-info">
             <h3
-              className="text-sm font-semibold text-slate-100"
+              className="text-sm font-semibold text-slate-900"
               id="student-basic-info"
             >
               Thông tin cơ bản
             </h3>
-            <dl className="mt-3 divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-950/40 px-4">
+
+            <dl className="mt-3 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-slate-50 px-4">
               <div className="flex flex-wrap justify-between gap-2 py-3">
-                <dt className="text-sm text-slate-400">Ngày sinh</dt>
-                <dd className="text-sm font-medium text-slate-200">
+                <dt className="text-sm text-slate-500">
+                  Ngày sinh
+                </dt>
+
+                <dd className="text-sm font-medium text-slate-800">
                   {student.dateOfBirth}
                 </dd>
               </div>
+
               <div className="flex flex-wrap justify-between gap-2 py-3">
-                <dt className="text-sm text-slate-400">Giới tính</dt>
-                <dd className="text-sm font-medium text-slate-200">
+                <dt className="text-sm text-slate-500">
+                  Giới tính
+                </dt>
+
+                <dd className="text-sm font-medium text-slate-800">
                   {student.gender}
                 </dd>
               </div>
             </dl>
           </section>
 
+          {/* Contact information */}
           <section aria-labelledby="student-contact-info">
             <h3
-              className="text-sm font-semibold text-slate-100"
+              className="text-sm font-semibold text-slate-900"
               id="student-contact-info"
             >
               Thông tin liên hệ
             </h3>
-            <dl className="mt-3 divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-950/40 px-4">
+
+            <dl className="mt-3 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-slate-50 px-4">
               <div className="py-3">
-                <dt className="text-sm text-slate-400">Email</dt>
-                <dd className="mt-1 break-all text-sm font-medium text-slate-200">
+                <dt className="text-sm text-slate-500">
+                  Email
+                </dt>
+
+                <dd className="mt-1 break-all text-sm font-medium text-slate-800">
                   {student.email}
                 </dd>
               </div>
+
               <div className="flex flex-wrap justify-between gap-2 py-3">
-                <dt className="text-sm text-slate-400">Số điện thoại</dt>
-                <dd className="text-sm font-medium text-slate-200">
+                <dt className="text-sm text-slate-500">
+                  Số điện thoại
+                </dt>
+
+                <dd className="text-sm font-medium text-slate-800">
                   {student.phone}
                 </dd>
               </div>
+
               <div className="py-3">
-                <dt className="text-sm text-slate-400">Địa chỉ</dt>
-                <dd className="mt-1 text-sm font-medium text-slate-200">
+                <dt className="text-sm text-slate-500">
+                  Địa chỉ
+                </dt>
+
+                <dd className="mt-1 text-sm font-medium text-slate-800">
                   {student.address}
                 </dd>
               </div>
             </dl>
           </section>
 
+          {/* Other information */}
           <section
             aria-labelledby="student-other-info"
             className="sm:col-span-2"
           >
             <h3
-              className="text-sm font-semibold text-slate-100"
+              className="text-sm font-semibold text-slate-900"
               id="student-other-info"
             >
               Thông tin khác
             </h3>
-            <dl className="mt-3 rounded-xl border border-slate-800 bg-slate-950/40 px-4 py-3">
+
+            <dl className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <dt className="text-sm text-slate-400">
+                <dt className="text-sm text-slate-500">
                   Trạng thái hồ sơ
                 </dt>
+
                 <dd>
                   <StudentStatusBadge status={student.status} />
                 </dd>

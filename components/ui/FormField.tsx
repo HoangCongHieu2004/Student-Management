@@ -1,3 +1,4 @@
+
 import type { ReactNode } from "react";
 
 interface FormFieldProps {
@@ -18,19 +19,25 @@ export default function FormField({
   return (
     <div>
       <label
-        className="mb-2 block text-sm font-medium text-slate-300"
+        className="mb-2 block text-sm font-medium text-slate-700"
         htmlFor={id}
       >
         {label}
         {required && (
-          <span aria-hidden="true" className="ml-1 text-rose-300">
+          <span aria-hidden="true" className="ml-1 text-rose-600">
             *
           </span>
         )}
       </label>
+
       {children}
+
       {error && (
-        <p className="mt-2 text-sm text-rose-300" id={`${id}-error`} role="alert">
+        <p
+          className="mt-2 text-sm text-rose-600"
+          id={`${id}-error`}
+          role="alert"
+        >
           {error}
         </p>
       )}
